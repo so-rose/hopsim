@@ -1,0 +1,54 @@
+repos:
+  - repo: builtin
+    hooks:
+      - id: trailing-whitespace
+      - id: check-added-large-files
+      - id: check-case-conflict
+      - id: check-illegal-windows-names
+      - id: end-of-file-fixer
+      - id: fix-byte-order-marker
+      - id: check-json
+      - id: check-json5
+      - id: check-toml
+      - id: check-vcs-permalinks
+      - id: check-yaml
+      - id: check-xml
+      - id: mixed-line-ending
+      - id: check-symlinks
+      - id: destroyed-symlinks
+      - id: check-merge-conflict
+      - id: check-shebang-scripts-are-executable
+      - id: check-executables-have-shebangs
+
+  - repo: local
+    hooks:
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: cargo fmt --
+        language: system
+        types: [rust]
+        pass_filenames: false # Performance
+
+      - id: cargo-clippy
+        name: cargo clippy
+        language: system
+        types: [rust]
+        pass_filenames: false
+        entry: cargo clippy --all-targets --all-features -- -D warnings
+
+  - repo: https://github.com/notken12/licensesnip
+    rev: f01f898e2cef002c653bde4cfe9aefe89019cbb8
+    hooks:
+      - id: licensesnip
+        args: ["check"]
+        pass_filenames: false
+
+  - repo: https://github.com/espressif/conventional-precommit-linter
+    rev: v1.11.0
+    hooks:
+      - id: conventional-precommit-linter
+        stages: [commit-msg]
+        args:
+          - --types=fix,feat,refactor,perf,ux,revert,deps,docs,test,lang,style,build,tool,ci,hotfix,dump,wip,experiment,chore,init,merge # NOTE: Must match cog.toml.
+          - --scopes=cli,fdtd-cpu,fdtd-cuda,fdtd-naive,simdata-hdf5 # NOTE: Use to define work on interfaces (CLI/TUI/GUI/...) and backends (FDTD-CPU/CUDA/..., etc.)
+          - --subject-min-length=10

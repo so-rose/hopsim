@@ -1,0 +1,46 @@
+[package]
+name = "hopsim-simdata-hdf5"
+version = "0.1.0"
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "HDF5 backend for storing EM sim data, within the `hopsim` system."
+documentation = { workspace = true }
+readme = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+keywords = []
+categories = []
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = { workspace = true }
+
+hdf5 = { workspace = true, optional = true } ## [REQ: C Compiler]
+serde = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+
+[features]
+default = ["alloc", "std"]
+alloc = [
+	"dep:hdf5",
+]
+std = [
+	"alloc",
+	"thiserror/std",
+]
+
+## Enable support for `serde`-based serialization and/or deserialization.
+serde = ["dep:serde"]
+## Enable `tracing`-based logs from inside this crate.
+tracing = ["alloc", "dep:tracing"]
+
+####################
+# - Vendoring
+####################
+## Vendor all dependencies that are configurably static/dynamic.
+vendor = ["vendor-libhdf5"]
+
+## Vendor the `libhdf5` library (enables static linking).
+vendor-libhdf5 = ["hdf5?/static"]

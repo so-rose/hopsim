@@ -1,0 +1,112 @@
+[package]
+name = "hopsim"
+version = "0.1.0"
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "CLI application for solving electromagnetic simulation problems."
+documentation = { workspace = true }
+readme = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+keywords = []
+categories = []
+default-run = "hopsim"
+
+[lints]
+workspace = true
+
+[dependencies]
+clap = { workspace = true, features = ["std", "error-context", "help", "suggestions", "usage", "deprecated", "derive", "env", "unicode", "wrap_help"] }
+clap-verbosity-flag = { workspace = true, features = ["serde", "tracing"] }
+emsim = { workspace = true, features = ["std", "serde", "tracing"] }
+libhopsim = { workspace = true, features = ["std", "traits-simdata"] }
+indicatif = { workspace = true, features = ["rayon", "tokio", "improved_unicode"] }
+num-format = { workspace = true, features = ["std", "serde", "with-serde", "with-system-locale"] }
+patharg = { workspace = true, features = ["serde", "tokio"] }
+thingbuf = { workspace = true, features = ["std", "parking_lot"] }
+thiserror = { workspace = true, features = ["std"] }
+tokio = { workspace = true, features = ["bytes", "parking_lot", "fs", "io-std", "io-util", "rt-multi-thread", "signal", "time"] } ## NOTE: 'tracing' is omitted - see workspace.
+toml = { workspace = true, features = ["std", "serde", "parse", "fast_hash"] }
+tracing = { workspace = true, features = ["std", "release_max_level_info"] }
+tracing-indicatif = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["std", "parking_lot", "serde", "tracing", "tracing-serde", "ansi", "fmt"] }
+
+# TODO: Enable wild (https://crates.io/crates/wild) for cross-platform glob parsing of simulation file paths.
+# TODO: Enable clap-i18n-richformatter (https://crates.io/crates/clap-i18n-richformatter) for localized --help text.
+# TODO: Enable clap_mangen (https://crates.io/crates/clap_mangen) for generating manpages based on `clap::Command`.
+# TODO: Enable clap_complete (https://crates.io/crates/clap_complete) for generating shell completions.
+# TODO: Enable --color argument, ex. via colorchoice-clap (https://crates.io/crates/colorchoice-clap).
+
+
+[features]
+default = [
+	# CLI Features
+	"cli-color",
+	# Methods
+	"method-fdtd",
+	"fdtd-cpu",
+	"fdtd-cuda",
+	"fdtd-naive",
+	# DTypes
+	"dtype-f32",
+	"dtype-f64",
+	# Sim Data
+	"simdata-hdf5",
+	# Vendoring
+	"vendor",
+]
+
+####################
+# - CLI Features
+####################
+## Enables color support in the CLI.
+cli-color = ["clap/color"]
+
+####################
+# - Solver Methods
+####################
+## Enables use of FDTD solvers.
+method-fdtd = ["libhopsim/traits-fdtd"]
+## Enable use of `hopsim`'s optimized CPU-based FDTD solver.
+fdtd-cpu = ["method-fdtd", "libhopsim/solver-fdtd-cpu"]
+## Enable use of `hopsim`'s optimized CUDA-based FDTD solver.
+fdtd-cuda = ["method-fdtd", "libhopsim/solver-fdtd-cuda"]
+## Enable use of `hopsim`'s simple/slow CPU-based FDTD solver.
+fdtd-naive = ["method-fdtd", "libhopsim/solver-fdtd-naive"]
+
+####################
+# - Solver DTypes
+####################
+## Enable support for 16-bit floats in all solvers.
+dtype-f16 = []
+## Enable support for 32-bit floats in all solvers.
+dtype-f32 = []
+## Enable support for 64-bit floats in all solvers.
+dtype-f64 = []
+
+####################
+# - Available Archives
+####################
+## [REQ: C Compiler] Allow use of HDF5 files as sim output backend.
+simdata-hdf5 = ["libhopsim/simdata-hdf5"]
+
+####################
+# - Vendoring
+####################
+## Vendor all dependencies, such that there are no dynamic library dependencies.
+vendor = ["vendor-libhdf5"]
+
+## Vendor the `libhdf5` library (enables static linking).
+vendor-libhdf5 = ["libhopsim/vendor-libhdf5"]
+
+
+
+[package.metadata.deb]
+maintainer = "Sofus Albert Høgsbro Rose <sofus@sofusrose.com>"
+copyright = "2026, Sofus Albert Høgsbro Rose <sofus@sofusrose.com>"
+license-file = ["LICENSE"]
+extended-description = """\
+A modular 3D FDTD solver w/GPU acceleration."""
+depends = []
+section = "science"
+priority = "optional"

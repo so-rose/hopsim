@@ -1,0 +1,76 @@
+####################
+# - Hooks
+####################
+branch_whitelist = ["main"]
+tag_prefix = "v"
+pre_bump_hooks = [
+    "prek --all-files",
+	"cargo test",
+]
+pre_package_bump_hooks = [
+    "cargo set-version {{version}}"
+]
+
+####################
+# - Configure: Commit Types
+####################
+[commit_types]
+# Emojis must (mostly) match gitmoji
+# - See: https://gitmoji.dev/
+
+# Standard Commit
+fix = { bump_patch = true, order = 5, changelog_title = "🐛 Bug Fix" }
+feat = { bump_minor = true, order = 1, changelog_title = "✨ Feature" }
+refactor = { bump_patch = true, order = 6, changelog_title = "♻️ Refactoring" }
+perf = { bump_patch = true, order = 3, changelog_title = "⚡️ Performance" }
+ux = { bump_minor = true, order = 4, changelog_title = "💄 UI/UX" }
+revert = { bump_patch = true, order = 2, changelog_title = "⏪️ Reversion" }
+
+# Auxiliary Commit
+deps = { bump_patch = true, order = 7, changelog_title = "📦️ Dependency Change" }
+docs = { bump_patch = true, order = 8, changelog_title = "📝 Documentation" }
+test = { bump_patch = true, order = 9, changelog_title = "✅ Test Suite" }
+lang = { bump_patch = true, order = 10, changelog_title = "🌐 I18n / Localization" }
+
+# DX Commit
+style = { order = 11, changelog_title = "🎨 Code Style" }
+build = { order = 12, changelog_title = "👷 Build Process" }
+tool = { order = 13, changelog_title = "🔨 Scripts / Tooling" }
+ci = { order = 14, changelog_title = "💚 CI/CD" }
+
+# Workflow Commits
+hotfix = { bump_patch = true, order = 15, changelog_title = "🚑️ Critical Hotfix" }
+dump = { bump_minor = true, order = 16, changelog_title = "🤡 Code Dump" }
+wip = { order = 17, changelog_title = "🚧 Work in Progress" }
+experiment = { order = 18, changelog_title = "⚗️ Experiment" }
+chore = { omit_from_changelog = true, changelog_title = "🧹 Chore" }
+
+# Purpose Commits
+init = { omit_from_changelog = true, changelog_title = "🎉 Initialization" }
+merge = { omit_from_changelog = true, changelog_title = "🔀 Merge" } # NOTE: We prefer to do merges by hand, in part to allow an explicit CC commit type for it.
+
+####################
+# - Configure: Automatic Versioning
+####################
+[monorepo.packages]
+emsim = { path = "pkgs/emsim", bump_order = 1 }
+hopsim = { path = "pkgs/hopsim", bump_order = 11 }
+hopsim-fdtd = { path = "pkgs/hopsim-fdtd", bump_order = 4 }
+hopsim-fdtd-cpu = { path = "pkgs/hopsim-fdtd-cpu", bump_order = 6 }
+hopsim-fdtd-cuda = { path = "pkgs/hopsim-fdtd-cuda", bump_order = 7 }
+hopsim-fdtd-naive = { path = "pkgs/hopsim-fdtd-naive", bump_order = 8 }
+hopsim-simdata = { path = "pkgs/hopsim-simdata", bump_order = 5 }
+hopsim-simdata-hdf5 = { path = "pkgs/hopsim-simdata-hdf5", bump_order = 9 }
+libhopsim = { path = "pkgs/libhopsim", bump_order = 10 }
+miniexpr = { path = "pkgs/miniexpr", bump_order = 2 }
+minigrid = { path = "pkgs/minigrid", bump_order = 3 }
+
+[changelog]
+path = "CHANGELOG.md"
+template = "remote"
+remote = "git.sofus.io"
+repository = "hopsim"
+owner = "so-rose"
+authors = [
+  { signature = "Sofus Albert Høgsbro Rose", username = "so-rose" },
+]

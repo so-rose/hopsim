@@ -1,0 +1,90 @@
+[package]
+name = "libhopsim"
+version = "0.1.0"
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Library for representing and solving electromagnetic simulation problems"
+documentation = { workspace = true }
+readme = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+keywords = []
+categories = []
+
+[lints]
+workspace = true
+
+[dependencies]
+hopsim-fdtd = { workspace = true, optional = true }
+hopsim-fdtd-cpu = { workspace = true, optional = true }
+hopsim-fdtd-cuda = { workspace = true, optional = true }
+hopsim-fdtd-naive = { workspace = true, optional = true }
+hopsim-simdata = { workspace = true, optional = true }
+hopsim-simdata-hdf5 = { workspace = true, optional = true }
+
+[features]
+default = ["alloc", "std"]
+alloc = [
+        "hopsim-fdtd?/alloc",
+        "hopsim-fdtd-cpu?/alloc",
+        "hopsim-fdtd-cuda?/alloc",
+        "hopsim-fdtd-naive?/alloc",
+        "hopsim-simdata?/alloc",
+        "hopsim-simdata-hdf5?/alloc",
+]
+std = [
+        "alloc",
+        "hopsim-fdtd?/std",
+        "hopsim-fdtd-cpu?/std",
+        "hopsim-fdtd-cuda?/std",
+        "hopsim-fdtd-naive?/std",
+        "hopsim-simdata?/std",
+        "hopsim-simdata-hdf5?/std",
+]
+
+####################
+# - Traits
+####################
+## Exposes traits describing the FDTD solver method.
+traits-fdtd = ["dep:hopsim-fdtd"]
+# NOTE: In the future, we intend to also support the following solver backends:
+# - FDE
+# - SSFM
+# - Various analytical methods.
+
+## Exposes traits describing simulation data storage.
+traits-simdata = ["dep:hopsim-simdata"]
+
+# TODO: Consider a feature gating `async` methods on traits (?).
+
+
+####################
+# - Solver Backends
+####################
+## Enables the optimized CPU-based FDTD solver.
+solver-fdtd-cpu = ["traits-fdtd", "dep:hopsim-fdtd-cpu"]
+## Enables the optimized CUDA-based FDTD solver.
+solver-fdtd-cuda = ["traits-fdtd", "dep:hopsim-fdtd-cuda"]
+## Enables the "naive" FDTD solver.
+solver-fdtd-naive = ["traits-fdtd", "dep:hopsim-fdtd-naive"]
+
+
+####################
+# - SimData Backends
+####################
+## [REQ: C Compiler] Enables use of HDF5-based as simulation data storage.
+simdata-hdf5 = ["traits-simdata", "dep:hopsim-simdata-hdf5"]
+# NOTE: In the future, we intend to also support the following simdata backends:
+# - Numpy (for easy Python interop on small sims, maybe w/xarray frontend?)
+# - Zarr (for the biggest of the data)
+# - OpenVDB (for viz)
+
+
+####################
+# - Vendoring
+####################
+## Vendor all dependencies that are configurably static/dynamic.
+vendor = ["vendor-libhdf5"]
+
+## Vendor the `libhdf5` library (enables static linking).
+vendor-libhdf5 = ["hopsim-simdata-hdf5?/vendor-libhdf5"]

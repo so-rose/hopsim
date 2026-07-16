@@ -1,0 +1,43 @@
+[package]
+name = "emsim"
+version = "0.1.0"
+edition = { workspace = true }
+rust-version = { workspace = true }
+description = "Types for representing electromagnetic simulation problems."
+documentation = { workspace = true }
+readme = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+keywords = []
+categories = []
+
+[lints]
+workspace = true
+
+[dependencies]
+miniexpr = { workspace = true }
+num-traits = { workspace = true }
+thiserror = { workspace = true }
+
+compact_str = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+
+[features]
+default = ["alloc", "std"]
+alloc = [
+	"dep:compact_str",
+	"miniexpr/alloc",
+]
+std = [
+	"alloc",
+	"compact_str/std",
+	"miniexpr/std",
+	"num-traits/std",
+	"thiserror/std",
+]
+
+## Enable support for `serde`-based serialization and/or deserialization.
+serde = ["dep:serde", "compact_str?/serde"]
+## Enable `tracing`-based logs from inside this crate.
+tracing = ["alloc", "dep:tracing"]
