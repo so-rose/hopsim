@@ -50,5 +50,5 @@ repos:
         stages: [commit-msg]
         args:
           - --types=fix,feat,refactor,perf,ux,revert,deps,docs,test,lang,style,build,tool,ci,hotfix,dump,wip,experiment,chore,init,merge # NOTE: Must match cog.toml.
-          - --scopes=cli,fdtd-cpu,fdtd-cuda,fdtd-naive,simdata-hdf5 # NOTE: Use to define work on interfaces (CLI/TUI/GUI/...) and backends (FDTD-CPU/CUDA/..., etc.)
+          - --scopes=cli,emsim,miniexpr,minigrid,fdtd-cpu,fdtd-cuda,fdtd-naive,simdata-hdf5 # NOTE: Use to define work on interfaces (CLI/TUI/GUI/...) and backends (FDTD-CPU/CUDA/..., etc.)
           - --subject-min-length=10

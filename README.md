@@ -39,5 +39,6 @@ The following **types** must be represented in `cog.toml` and `.pre-commit-confi
 
 The following **scopes** must be represented in `.pre-commit-config.yaml`:
 - Interfaces: `cli`.
-- Solvers: `fdtd-cpu`,`fdtd-cuda`,`fdtd-naive`.
+- Support: `emsim`, `miniexpr`, `minigrid`.
+- Solvers: `fdtd-cpu`, `fdtd-cuda`, `fdtd-naive`.
 - Sim Data: `simdata-hdf5`.

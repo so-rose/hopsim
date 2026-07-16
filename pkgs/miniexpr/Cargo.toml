@@ -20,6 +20,7 @@ physical_constants = { workspace = true }
 thiserror = { workspace = true }
 
 compact_str = { workspace = true, optional = true }
+ordered-float = { workspace = true, optional = true }
 serde = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
 
@@ -33,10 +34,13 @@ std = [
 	"compact_str/std",
 	"num-traits/std",
 	"thiserror/std",
+	"ordered-float?/std",
 ]
 
+## Enable support for features specific to `ordered-float` types in particular.
+ordered-float = ["dep:ordered-float"]
 ## Enable support for `serde`-based serialization and/or deserialization.
-serde = ["dep:serde", "compact_str?/serde"]
+serde = ["dep:serde", "compact_str?/serde", "ordered-float?/serde"]
 ## Enable `tracing`-based logs from inside this crate.
 tracing = ["alloc", "dep:tracing"]
 
