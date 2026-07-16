@@ -77,7 +77,8 @@ pub enum ExprOp {
 	Cbrt,
 	/// Pop `x` from the stack, round `x` to the nearest integer, then push the result.
 	///
-	/// By convention, half-way cases should round away from `0.0`.
+	/// By convention, half-way cases should round away from `0.0`, **however**, this
+	/// is not guaranteed - exact rounding semantics may on the type of `x`.
 	Round,
 	/// Pop `x` from the stack, find its "smallest" element, then push the result.
 	UnaryMin,
