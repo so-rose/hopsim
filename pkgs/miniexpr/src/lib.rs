@@ -15,3 +15,13 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 //! Flexible and fast representation of a mathematical expression.
+
+#![no_std]
+#[cfg(feature = "alloc")]
+extern crate alloc;
+#[cfg(feature = "std")]
+extern crate std;
+
+mod op;
+
+pub use op::ExprOp;
