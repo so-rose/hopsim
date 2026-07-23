@@ -1,0 +1,457 @@
+// hopsim: ty.rs
+// Copyright (C) 2026 hopsim Project Contributors
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+#![cfg(feature = "alloc")]
+
+//! Defines a fast and flexible expression, [`Expr`], which supports evaluation.
+
+use crate::{Constant, Op, Var};
+use allocator_api2::{alloc::Allocator, vec::Vec};
+use strum::IntoEnumIterator;
+
+//####################
+//# - struct: Expression
+//####################
+/// General-purpose scalar-like expression which can be "evaluated".
+///
+/// Depending on the internal type, "evaluation" might compute a number,
+/// a vector, a generated string of code, or something completely different.
+///
+/// # Choosing the Type
+/// There is only one important restriction: The input and output of all scalar
+/// operations **must be the same type** (aka. closed).
+///
+/// This is **surprisingly restrictive**:
+/// - Integers: **Not Allowed**. For example, `Div(3, 2)` is not an integer.
+/// - Reals: **Not Allowed**. General real numbers include `-1`, but
+///   `sqrt(-1) = ?` has _no real solution_.
+/// - Floats: **Allowed**. Wait, what? Well, `sqrt(-1) = NaN` is a perfectly valid
+///   float. _Technically, floats represent extended reals_.
+///
+/// So long as this restriction is upheld, the utilized type may be anything
+/// with "number-like" and "scalar-like" semantics:
+/// - Any kind of numerical scalar incl. floats, floats with physical unit
+///   metadata, complex numbers, etc. .
+/// - Any kind of _vectorized_ numerical scalar operated on by-element.
+/// - A string of characters representing code that's being build, one operation
+///   at a time.
+/// - A node of an AST representing an internal representation of a computer
+///   program that's being generated.
+///
+/// # Representation
+/// The expression is represented as operations and constants, and laid out in
+/// order to make evaluation straightforward.
+///
+/// # Memory
+/// [`Expr`] stores expressions using two arrays:
+/// - `ops`: A preallocated array of type `RealOp` and size `StackSize`.
+/// - `consts`: A preallocated array of size `StackSize`.
+///
+/// To ensure lightweight memory usage, the discriminant of `RealOp` was manually
+/// set to `u8`, aka. one byte.
+/// Therefore, overhead of `RealExpr` is minimal:
+///
+/// - `total_bytes_consts = StackSize * sizeof(RealOp) = StackSize`
+/// - `total_bytes_ops = StackSize * sizeof(T)`
+/// - `total_bytes = total_bytes_ops + total_bytes_consts = StackSize + StackSize * sizeof(T)`
+pub struct Expr<T, A: Allocator = allocator_api2::alloc::Global> {
+	/// Operations to evaluate the expression with.
+	ops: Vec<Op, A>,
+
+	/// Constants to evaluate the expression with.
+	constants: Vec<T, A>,
+}
+
+//####################
+//# - impl[Debug | Clone]
+//####################
+impl<T, A> core::fmt::Debug for Expr<T, A>
+where
+	T: core::fmt::Debug,
+	A: Allocator,
+{
+	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+		f.debug_struct("Expr")
+			.field("ops", &self.ops)
+			.field("constants", &self.constants)
+			.finish()
+	}
+}
+
+impl<T, A> Clone for Expr<T, A>
+where
+	T: Clone,
+	A: Allocator + Clone,
+{
+	fn clone(&self) -> Self {
+		Self {
+			ops: self.ops.clone(),
+			constants: self.constants.clone(),
+		}
+	}
+}
+
+//####################
+//# - impl: Generic Allocator
+//####################
+impl<T, A> Expr<T, A>
+where
+	A: Allocator,
+{
+	//####################
+	//# - Creation
+	//####################
+	/// Create an expression from raw operations and constants.
+	///
+	/// # Safety
+	/// This method exhibits undefined behavior in the following cases:
+	/// - When the resulting expression is invalid, due to improper choices of `ops`
+	///   and `constants` form an invalid expression.
+	pub unsafe fn from_parts_unchecked(ops: Vec<Op, A>, constants: Vec<T, A>) -> Self {
+		Self { ops, constants }
+	}
+
+	//####################
+	//# - Access
+	//####################
+	/// Consume the expression, extracting operations and constants.
+	#[inline]
+	pub fn into_parts(self) -> (Vec<Op, A>, Vec<T, A>) {
+		(self.ops, self.constants)
+	}
+
+	/// Get expression operations as a slice.
+	#[inline]
+	pub fn ops(&self) -> &[Op] {
+		&self.ops
+	}
+	/// Get expression constants as a slice.
+	#[inline]
+	pub fn constants(&self) -> &[T] {
+		&self.constants
+	}
+
+	/// Access the expression operations by mutable reference.
+	///
+	/// # Safety
+	/// This method does not itself exhibit undefined behavior, but is nonetheless
+	/// marked `unsafe`, since it allows arbitrary changes to [`Self::ops`].
+	///
+	/// This, in turn, might result in an invalid expression, and therefore undefined
+	/// behavior from that point forward.
+	#[inline]
+	pub unsafe fn ops_mut(&mut self) -> &mut [Op] {
+		&mut self.ops
+	}
+
+	/// Access the expression operations by mutable reference.
+	///
+	/// Unlike its counterpart [`Self::ops_mut`], it's not unsafe to swap the values
+	/// of expression constants. However, it's suggested to prefer [`crate::Arg`] for
+	/// cases where one desires the expression to be altered when run (like calling a function).
+	#[inline]
+	pub fn constants_mut(&mut self) -> &mut [T] {
+		&mut self.constants
+	}
+
+	//####################
+	//# - Arg/Var Management
+	//####################
+	/// The unique index of [`Self::ops`] where the given argument (index) is introduced.
+	///
+	/// Returns [`Option::None`] when the argument index is not found in the expression.
+	pub fn idx_of_argop(&self, arg: usize) -> Option<usize> {
+		self.ops()
+			.iter()
+			.enumerate()
+			.filter(|(_idx_op, op)| **op == Op::Arg)
+			.nth(arg)
+			.map(|(idx_op, _op)| idx_op)
+	}
+
+	/// The index of [`Self::ops`] where the given variable is first stored.
+	///
+	/// Returns [`Option::None`] when the given variable is never stored during expression
+	/// evaluation.
+	pub fn idx_of_var_storeop(&self, var: Var) -> Option<usize> {
+		self.ops()
+			.iter()
+			.enumerate()
+			.find(|(_idx_op, op)| **op == var.op_store())
+			.map(|(idx_op, _op)| idx_op)
+	}
+
+	/// Get the next [`Var`] that does not (yet) have a 'store' instruction, and is therefore
+	/// available for use.
+	///
+	/// Returns [`Option::None`] when all variables are in use.
+	pub fn next_unused_var(&self) -> Option<Var> {
+		Var::iter().find(|var| self.idx_of_var_storeop(*var).is_none())
+	}
+
+	/// Get the number of arguments currently taken by the expression.
+	pub fn len_args(&self) -> usize {
+		self.ops.iter().filter(|op| **op == Op::Arg).count()
+	}
+
+	//####################
+	//# - Memory Management
+	//####################
+	/// Current allocated capacity of [`Self::ops`], counted in elements of [`Op`].
+	#[inline]
+	pub fn capacity_ops(&self) -> usize {
+		self.ops.capacity()
+	}
+
+	/// Current allocated capacity of [`Self::constants`], counted in elements of `T`.
+	#[inline]
+	pub fn capacity_constants(&self) -> usize {
+		self.constants.capacity()
+	}
+
+	/// Attempt to reserve enough memory for `self.constants` to contain
+	/// a given number of `additional` elements.
+	///
+	/// This can be used (carefully!) to prevent allocation-related panics.
+	pub fn try_reserve_ops(
+		&mut self,
+		additional: usize,
+	) -> Result<(), allocator_api2::collections::TryReserveError> {
+		self.ops.try_reserve(additional)
+	}
+
+	/// Attempt to reserve enough memory for `self.constants` to contain
+	/// a given number of `additional` elements.
+	///
+	/// This can be used (carefully!) to prevent allocation-related panics.
+	pub fn try_reserve_constants(
+		&mut self,
+		additional: usize,
+	) -> Result<(), allocator_api2::collections::TryReserveError> {
+		self.constants.try_reserve(additional)
+	}
+
+	/// Insert an operation without checking that the resulting expression makes sense.
+	///
+	/// This method allocates when `self.ops.len() + 2 < self.ops.capacity()`.
+	///
+	/// # Safety
+	/// This method exhibits undefined behavior in the following cases:
+	/// - When inserting this operation in this location causes the expression
+	///   to become invalid.
+	/// - Whenever `idx_op > self.ops.len()`.
+	///
+	/// # Panics
+	/// When an allocation is attempted, and that allocation then fails.
+	/// _This panic can be prevented using [`Self::try_reserve_ops`], such as like this:_
+	///
+	/// ```ignore
+	/// // Check that the new length of `self.ops` doesn't exceed `usize::MAX`.
+	/// let new_ops_len = self.ops().len().checked_add(2).ok_or(...)?;
+	///
+	/// // If the new length exceeds the existing capacity, reserve the difference.
+	/// if new_ops_len < self.capacity_ops() {
+	///     self.try_reserve_ops(self.capacity_ops() - new_ops_len)?;
+	/// }
+	/// ```
+	pub unsafe fn insert_op_unchecked(&mut self, idx_op: usize, op: Op) {
+		// Insist to the compiler that the only documented panic-condition of
+		// `self.ops.insert` is, in fact, not satisfied.
+		//
+		// NOTE: Whoa, yeah, this looks iffy. Replacing a panic (maybe)
+		// with UB (guaranteed)? It is iffy. One could even say that
+		// it's... `unsafe`!
+		//
+		// Look, the point of `unsafe` is to get rid of all those pesky
+		// (branching) checks. That's what "unchecked" and `unsafe` means.
+		// That one should be most careful has been communicated.
+		//
+		// I felt it would be wrong to leave a panic in a location where the
+		// user of the method is already required to take responsibility for
+		// some very gnarly nuances. It feels dishonest to leave half of a bad
+		// guardrail in place.
+		unsafe { core::hint::assert_unchecked(idx_op <= self.ops.len()) }
+
+		self.ops.insert(idx_op, op);
+	}
+}
+
+impl<T, A> Expr<T, A>
+where
+	A: Allocator + Clone,
+{
+	//####################
+	//# - Creation
+	//####################
+	/// Create a new expression from a single value.
+	#[inline]
+	pub fn value_in(allocator: A, value: T) -> Result<Self, &'static str> {
+		unsafe { Self::from_iters_unchecked_in(allocator, [Op::Constant], [value]) }
+	}
+
+	/// Create a new expression from a single, predefined constant.
+	#[inline]
+	pub fn constant_in(
+		allocator: A,
+		expr_constant: Constant,
+	) -> Result<Self, &'static str> {
+		unsafe { Self::from_iters_unchecked_in(allocator, [expr_constant.into()], []) }
+	}
+
+	/// Create an expression from raw operations and constants.
+	///
+	/// # Safety
+	/// This method exhibits undefined behavior in the following cases:
+	/// - `ops` and `constants` must together form a "valid" expression,
+	///   otherwise evaluation is undefined behavior.
+	pub unsafe fn from_iters_unchecked_in(
+		allocator: A,
+		ops: impl IntoIterator<Item = Op>,
+		constants: impl IntoIterator<Item = T>,
+	) -> Result<Self, &'static str> {
+		let mut _ops = Vec::new_in(allocator.clone());
+		for op in ops {
+			if let Err(value) = _ops.push_within_capacity(op) {
+				_ops.try_reserve(1).map_err(
+					|_| "failed to reserve space while creating vector from iterator",
+				)?;
+				// Guaranteed to succeed, since try_reserve() worked.
+				let _ = _ops.push_within_capacity(value);
+			}
+		}
+
+		let mut _constants = Vec::new_in(allocator);
+		for constant in constants {
+			if let Err(value) = _constants.push_within_capacity(constant) {
+				_constants.try_reserve(1).map_err(
+					|_| "failed to reserve space while creating vector from iterator",
+				)?;
+				// Guaranteed to succeed, since try_reserve() worked.
+				let _ = _constants.push_within_capacity(value);
+			}
+		}
+
+		Ok(unsafe { Self::from_parts_unchecked(_ops, _constants) })
+	}
+}
+
+//####################
+//# - impl: Default Allocator
+//####################
+impl<T> Expr<T, allocator_api2::alloc::Global> {
+	/// Alias for [`Self::value_in`] w/default allocator.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the new single-value expression.
+	#[inline]
+	pub fn value(value: T) -> Self {
+		Self::value_in(allocator_api2::alloc::Global, value).unwrap()
+	}
+
+	/// Alias for [`Self::constant_in`] w/default allocator.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the new single-constant expression.
+	#[inline]
+	pub fn constant(expr_constant: Constant) -> Self {
+		Self::constant_in(allocator_api2::alloc::Global, expr_constant).unwrap()
+	}
+
+	/// Alias for [`Self::from_iters_unchecked_in`] w/default allocator.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the new zeroed expression.
+	///
+	/// # Safety
+	/// The expression created by this method may be invalid, which means
+	/// that it cannot be evaluated safely.
+	///
+	/// By using this method, the user must take responsibility for
+	/// the validity of the resulting expression.
+	#[inline]
+	pub unsafe fn from_iters_unchecked(
+		ops: impl IntoIterator<Item = Op>,
+		constants: impl IntoIterator<Item = T>,
+	) -> Self {
+		unsafe {
+			Self::from_iters_unchecked_in(allocator_api2::alloc::Global, ops, constants)
+		}
+		.unwrap()
+	}
+}
+
+//####################
+//# - impl[PartialEq | Eq | Hash]
+//####################
+impl<T, A> PartialEq for Expr<T, A>
+where
+	T: PartialEq,
+	A: Allocator,
+{
+	/// Expressions are equal when all operations and constants
+	/// match exactly.
+	///
+	/// This behavior is rather stringent: For instance, the expressions
+	/// `2.0+2.0` and `4.0` will **not** be equal.
+	fn eq(&self, other: &Self) -> bool {
+		self.ops == other.ops && self.constants == other.constants
+	}
+}
+
+impl<T, A> Eq for Expr<T, A>
+where
+	T: PartialEq + Eq,
+	A: Allocator,
+{
+}
+
+impl<T, A> core::hash::Hash for Expr<T, A>
+where
+	T: core::hash::Hash,
+	A: Allocator,
+{
+	fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+		self.ops.hash(state);
+		self.constants.hash(state);
+	}
+}
+
+//####################
+//# - impl: Default (w/fallible variant)
+//####################
+impl<T, A> Expr<T, A>
+where
+	T: Default,
+	A: Allocator + Clone,
+{
+	/// Create an expression with a default value, using a specific allocator.
+	pub fn default_in(allocator: A) -> Result<Self, &'static str> {
+		Self::value_in(allocator, T::default())
+	}
+}
+
+impl<T> Default for Expr<T, allocator_api2::alloc::Global>
+where
+	T: Default,
+{
+	/// A single-value expression with `T`'s default value.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the single-value expression.
+	fn default() -> Self {
+		Self::value(T::default())
+	}
+}
