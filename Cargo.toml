@@ -41,6 +41,8 @@ license = "AGPL-3.0-or-later"
 
 # POLICY: When `allocator-api` stabilizes, then `allocator-api2` should be removed
 #         as an ecosystem crate as soon as possible.
+# - This may allow crates that rely on `allocator-api2` for collections to
+#   themselves become `no_std`.
 
 # POLICY: One should always prefer dedicated features to 'dep:...' in 'alloc' or 'std'.
 #         However, if the only reason that the dep was made optional was because it
@@ -56,11 +58,11 @@ license = "AGPL-3.0-or-later"
 
 
 # Ecosystem Dependencies
-allocator_api2 = { version = "0.4.0", default-features = false, features = ["fresh-rust"] } # !std[std], !alloc[alloc], !serde[serde]
+allocator-api2 = { version = "0.4.0", default-features = false, features = ["fresh-rust"] } # !std[std], !alloc[alloc], !serde[serde]
 bytes = { version = "1.12.1", default-features = false } # !std[std], alloc, !portable_atomic[extra_platforms]
 ndarray = { version = "0.17.2", default-features = false } # !std[std], alloc, !rayon[rayon], !serde[serde]
 parking_lot = { version = "0.12.5", default-features = false } # std, alloc, !serde[serde]
-portable_atomic = { version = "1.13.1", default-features = false } # !std[std], alloc, !serde[serde]
+portable-atomic = { version = "1.13.1", default-features = false } # !std[std], alloc, !serde[serde]
 pyo3 = { version = "0.29.0", default-features = false } # std, alloc, !serde[serde]
 rayon = { version = "1.12.0", default-features = false} # std, alloc
 serde = { version = "1.0.228", default-features = false } # !std[std], !alloc[alloc]
@@ -91,9 +93,9 @@ minigrid = { path = "pkgs/minigrid", default-features = false }
 #async-trait = "0.1.89" # !std, !alloc
 #bytemuck = { version = "1.25.0", default-features = false, features = ["latest_stable_rust"] } # !std[extern_crate_std], !alloc[extern_crate_alloc]
 #bytes = {version = "1.11.1", default-features = false} # !std[std], alloc, !serde[serde]
-clap = { version = "4.6.2", default-features = false, features = ["std"] } # std, alloc
+clap = { version = "4.6.3", default-features = false, features = ["std"] } # std, alloc
 clap-verbosity-flag = { version = "3.0.4", default-features = false } # std, alloc, !serde[serde], !tracing[tracing]
-compact_str = { version = "0.9.0", default-features = false } #!std[std], alloc, !serde[serde], !pyo3[pyo3]
+compact_str = { version = "0.10.0", default-features = false } #!std[std], alloc, !serde[serde], !pyo3[pyo3]
 #cubecl = { version = "0.10.0-pre.3", default-features = false } # !std[std], alloc, !tracing[tracing]
 #cubecl-common = { version = "0.10.0-pre.3", default-features = false } # !std[std], alloc, !tracing[tracing]
 #derive_more = { version = "2.1.1", default-features = false } # !std, !alloc
@@ -101,7 +103,7 @@ compact_str = { version = "0.9.0", default-features = false } #!std[std], alloc,
 #futures-lite = { version = "2.6.1", default-features = false } # !std[std], !alloc[alloc]
 #hashbrown = { version = "0.17.0", default-features = false, features = ["default-hasher", "allocator-api2"] } # !std, alloc, !serde[serde], !rayon[rayon]
 #heapless = { version = "0.9.2", default-features = false } # !std, !alloc[alloc], !serde[serde]
-hdf5 = { package = "hdf5-metno", version = "0.12.4", default-features = false } # std, alloc
+hdf5 = { package = "hdf5-metno", version = "0.13.0", default-features = false } # std, alloc
 indicatif = { version = "0.18.6", default-features = false } # std, alloc, !rayon[rayon], !tokio[tokio]
 tracing-indicatif = { version = "0.3.14", default-features = false } # std, alloc, tracing
 #itertools = { version = "0.14.0", default-features = false } # !std[use_std], !alloc[use_alloc]
@@ -111,7 +113,8 @@ num-traits = { version = "0.2.19", default-features = false, features = ["libm"]
 ordered-float = { version = "5.3.0", default-features = false, features = ["libm"] } # !std[std], !alloc, !serde[serde]
 patharg = { version = "0.4.1", default-features = false } # std, alloc, !serde[serde], !tokio[tokio]
 physical_constants = "0.5.0" # !std, !alloc
-#strum = { version = "0.28.0", default-features = false } # !std[std], !alloc
+strum = { version = "0.28.0", default-features = false } # !std[std], !alloc
+subenum = { version = "1.2.0", default-features = false, features = ["error_trait"] } # !std[std], !alloc
 #sysexits = { version = "0.13.0", default-features = false } # !std, !alloc
 thingbuf = { version = "0.1.6", default-features = false } # !std[std], !alloc[alloc], !parking_lot[parking_lot]
 thiserror = { version = "2.0.18", default-features = false } # !std[std], !alloc
