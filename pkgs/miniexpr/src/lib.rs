@@ -25,7 +25,7 @@ extern crate std;
 mod op;
 mod traits;
 
-pub use op::ExprOp;
+pub use op::{Arg, Constant, Op, Var};
 pub use traits::{
 	Abs, Cbrt, Cos, Cosh, Dot, Exp, Exp2, ExpM1, HasPhysicalConstants, Ln, Log2, Log10,
 	Magnitude, Max, Min, Pow, Recip, Round, Sin, Sinh, Sqrt, Tan, Tanh, UnaryMax,

@@ -21,9 +21,10 @@
 //####################
 /// A named operation that describes one step in an expression evaluation.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[subenum::subenum(Constant)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u8)]
-pub enum ExprOp {
+pub enum Op {
 	//####################
 	//# - "Program" Operations
 	//####################
@@ -126,11 +127,61 @@ pub enum ExprOp {
 	//# - Constants
 	//####################
 	/// Push the absolute permittivity of free space, in SI units, to the stack.
+	#[subenum(Constant)]
 	Eps0,
 	/// Push the absolute permeability of free space, in SI units, to the stack.
+	#[subenum(Constant)]
 	Mu0,
 	/// Push the characteristic vacuum impedance, in SI units, to the stack.
+	#[subenum(Constant)]
 	VacuumImpedance,
 	/// Push the speed of light in vacuum, in SI units, to the stack.
+	#[subenum(Constant)]
 	SpeedOfLight,
+}
+
+//####################
+//# - struct: (New) Argument
+//####################
+/// Represents a yet-undefined argument in an expression.
+///
+/// Should be used primarily in mathematical operations with [`crate::Expr`].
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Arg;
+
+//####################
+//# - struct: Variable Slot
+//####################
+/// Represents a variable _already stored_ in a predefined slot.
+///
+/// Should be used primarily in mathematical operations with [`crate::Expr`].
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, strum::EnumIter)]
+#[repr(u8)]
+pub enum Var {
+	/// First variable slot of an expression evaluation
+	Var1,
+	/// Second variable slot of an expression evaluation.
+	Var2,
+}
+
+impl Var {
+	/// The [`Op`] operation used to load this variable from its slot and onto the stack.
+	#[inline]
+	pub fn op_load(&self) -> Op {
+		match self {
+			Var::Var1 => Op::LdVar1,
+			Var::Var2 => Op::LdVar2,
+		}
+	}
+
+	/// The [`Op`] operation used to store the latest stack value into this variable's slot.
+	#[inline]
+	pub fn op_store(&self) -> Op {
+		match self {
+			Var::Var1 => Op::StVar1,
+			Var::Var2 => Op::StVar2,
+		}
+	}
 }
