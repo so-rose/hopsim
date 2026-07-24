@@ -22,7 +22,7 @@ extern crate alloc;
 #[cfg(feature = "std")]
 extern crate std;
 
-mod expr;
+pub mod expr;
 mod op;
 mod traits;
 

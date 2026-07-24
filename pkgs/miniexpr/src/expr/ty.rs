@@ -202,9 +202,14 @@ where
 		Var::iter().find(|var| self.idx_of_var_storeop(*var).is_none())
 	}
 
+	/// Count the number of times the given operation occurs in the expression.
+	pub fn count_of_ops(&self, op: Op) -> usize {
+		self.ops.iter().filter(|_op| **_op == op).count()
+	}
+
 	/// Get the number of arguments currently taken by the expression.
-	pub fn len_args(&self) -> usize {
-		self.ops.iter().filter(|op| **op == Op::Arg).count()
+	pub fn count_of_args(&self) -> usize {
+		self.count_of_ops(Op::Arg)
 	}
 
 	//####################

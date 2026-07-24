@@ -20,6 +20,8 @@
 #[cfg(feature = "alloc")]
 mod convert;
 #[cfg(feature = "alloc")]
+mod eval;
+#[cfg(feature = "alloc")]
 mod ty;
 
 #[cfg(feature = "alloc")]
@@ -27,5 +29,7 @@ pub use convert::{
 	TryCastExprError, TryCastFromExpr, TryCastIntoExpr, TryConvertExprError,
 	TryFromExpr, TryIntoExpr,
 };
+#[cfg(feature = "alloc")]
+pub use eval::EvalWithStackError;
 #[cfg(feature = "alloc")]
 pub use ty::Expr;
