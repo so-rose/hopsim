@@ -18,8 +18,8 @@
 
 //! Implements various -related types and operations on [`Expr`].
 
-use super::Expr;
-use crate::{Var, expr::ops::OpError};
+use super::{Expr, ops::OpError};
+use crate::Var;
 use allocator_api2::alloc::Allocator;
 
 //####################
