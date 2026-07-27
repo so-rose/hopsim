@@ -22,7 +22,11 @@ mod convert;
 #[cfg(feature = "alloc")]
 mod eval;
 #[cfg(feature = "alloc")]
+pub mod ops;
+#[cfg(feature = "alloc")]
 mod ty;
+#[cfg(feature = "alloc")]
+mod var;
 
 #[cfg(feature = "alloc")]
 pub use convert::{
@@ -33,3 +37,5 @@ pub use convert::{
 pub use eval::EvalWithStackError;
 #[cfg(feature = "alloc")]
 pub use ty::Expr;
+#[cfg(feature = "alloc")]
+pub use var::VarExprStub;

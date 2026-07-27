@@ -18,7 +18,7 @@
 
 //! Defines a fast and flexible expression, [`Expr`], which supports evaluation.
 
-use crate::{Constant, Op, Var};
+use crate::{Constant, Op, Var, VarStoreOp};
 use allocator_api2::{alloc::Allocator, vec::Vec};
 use strum::IntoEnumIterator;
 
@@ -190,7 +190,7 @@ where
 		self.ops()
 			.iter()
 			.enumerate()
-			.find(|(_idx_op, op)| **op == var.op_store())
+			.find(|(_idx_op, op)| **op == var.store_op())
 			.map(|(idx_op, _op)| idx_op)
 	}
 
@@ -212,18 +212,29 @@ where
 		self.count_of_ops(Op::Arg)
 	}
 
+	/// Count the number of variables in use.
+	///
+	/// Relies on the property of all valid expressions, that each variable
+	/// in use must have exactly one [`VarStoreOp`] in [`Self::ops`].
+	pub fn count_of_vars(&self) -> usize {
+		self.ops
+			.iter()
+			.filter(|op| VarStoreOp::try_from(**op).is_ok())
+			.count()
+	}
+
 	//####################
 	//# - Memory Management
 	//####################
 	/// Current allocated capacity of [`Self::ops`], counted in elements of [`Op`].
 	#[inline]
-	pub fn capacity_ops(&self) -> usize {
+	pub fn ops_capacity(&self) -> usize {
 		self.ops.capacity()
 	}
 
 	/// Current allocated capacity of [`Self::constants`], counted in elements of `T`.
 	#[inline]
-	pub fn capacity_constants(&self) -> usize {
+	pub fn constants_capacity(&self) -> usize {
 		self.constants.capacity()
 	}
 
@@ -231,22 +242,62 @@ where
 	/// a given number of `additional` elements.
 	///
 	/// This can be used (carefully!) to prevent allocation-related panics.
-	pub fn try_reserve_ops(
+	pub fn try_ensure_ops_capacity(
 		&mut self,
-		additional: usize,
+		min_ops_capacity: usize,
 	) -> Result<(), allocator_api2::collections::TryReserveError> {
-		self.ops.try_reserve(additional)
+		if let Some(capacity_to_reserve) =
+			min_ops_capacity.checked_sub(self.ops.capacity())
+		{
+			self.ops.try_reserve(capacity_to_reserve)?;
+		}
+		Ok(())
 	}
 
 	/// Attempt to reserve enough memory for `self.constants` to contain
 	/// a given number of `additional` elements.
 	///
 	/// This can be used (carefully!) to prevent allocation-related panics.
-	pub fn try_reserve_constants(
+	pub fn try_ensure_constants_capacity(
 		&mut self,
-		additional: usize,
+		min_constants_capacity: usize,
 	) -> Result<(), allocator_api2::collections::TryReserveError> {
-		self.constants.try_reserve(additional)
+		if let Some(capacity_to_reserve) =
+			min_constants_capacity.checked_sub(self.constants.capacity())
+		{
+			self.constants.try_reserve(capacity_to_reserve)?
+		}
+		Ok(())
+	}
+
+	/// Fill `self.ops` with elements from an iterable, within `self.ops.capacity()`.
+	///
+	/// # Safety
+	/// This method exhibits undefined behavior in the following cases:
+	/// - When `self.ops.len() + [#elements yielded by iterator] > self.ops.capacity()`.
+	pub unsafe fn fill_ops_unchecked(&mut self, ops: impl IntoIterator<Item = Op>) {
+		for op in ops {
+			unsafe { self.ops.push_within_capacity(op).unwrap_unchecked() }
+		}
+	}
+
+	/// Fill `self.constants` with elements from an iterable, within
+	/// `self.constants.capacity()`.
+	///
+	/// # Safety
+	/// This method exhibits undefined behavior in the following cases:
+	/// - When `self.constants.len() + [#elements yielded by iterator] > self.constants.capacity()`.
+	pub unsafe fn fill_constants_unchecked(
+		&mut self,
+		constants: impl IntoIterator<Item = T>,
+	) {
+		for constant in constants {
+			unsafe {
+				self.constants
+					.push_within_capacity(constant)
+					.unwrap_unchecked()
+			}
+		}
 	}
 
 	/// Insert an operation without checking that the resulting expression makes sense.
@@ -261,17 +312,7 @@ where
 	///
 	/// # Panics
 	/// When an allocation is attempted, and that allocation then fails.
-	/// _This panic can be prevented using [`Self::try_reserve_ops`], such as like this:_
-	///
-	/// ```ignore
-	/// // Check that the new length of `self.ops` doesn't exceed `usize::MAX`.
-	/// let new_ops_len = self.ops().len().checked_add(2).ok_or(...)?;
-	///
-	/// // If the new length exceeds the existing capacity, reserve the difference.
-	/// if new_ops_len < self.capacity_ops() {
-	///     self.try_reserve_ops(self.capacity_ops() - new_ops_len)?;
-	/// }
-	/// ```
+	/// _This panic can be prevented using [`Self::try_ensure_ops_capacity`]_.
 	pub unsafe fn insert_op_unchecked(&mut self, idx_op: usize, op: Op) {
 		// Insist to the compiler that the only documented panic-condition of
 		// `self.ops.insert` is, in fact, not satisfied.
@@ -298,13 +339,19 @@ impl<T, A> Expr<T, A>
 where
 	A: Allocator + Clone,
 {
+	/// Clone the expression's internal allocator.
+	pub fn clone_allocator(&self) -> A {
+		// NOTE: We use the ops allocator, but both allocators are the same.
+		self.ops.allocator().clone()
+	}
+
 	//####################
 	//# - Creation
 	//####################
 	/// Create a new expression from a single value.
 	#[inline]
 	pub fn value_in(allocator: A, value: T) -> Result<Self, &'static str> {
-		unsafe { Self::from_iters_unchecked_in(allocator, [Op::Constant], [value]) }
+		unsafe { Self::from_iters_in(allocator, [Op::Constant], [value]) }
 	}
 
 	/// Create a new expression from a single, predefined constant.
@@ -313,7 +360,37 @@ where
 		allocator: A,
 		expr_constant: Constant,
 	) -> Result<Self, &'static str> {
-		unsafe { Self::from_iters_unchecked_in(allocator, [expr_constant.into()], []) }
+		unsafe { Self::from_iters_in(allocator, [expr_constant.into()], []) }
+	}
+
+	/// Create a new expression from a single, predefined constant.
+	#[inline]
+	pub fn arg_in(allocator: A) -> Result<Self, &'static str> {
+		unsafe { Self::from_iters_in(allocator, [Op::Arg], []) }
+	}
+
+	/// Create a new expression from a variable-move (load) op.
+	///
+	/// Note that while this expression is valid, it cannot be evaluated,
+	/// since the variable is not loaded before use. Such "variable based
+	/// expressions" are the only kind of valid expression that cannot be
+	/// evaluated.
+	#[inline]
+	pub fn mv_var_in(allocator: A, var: Var) -> Result<Self, &'static str> {
+		unsafe { Self::from_iters_in(allocator, [var.load_op()], []) }
+		// TODO: Use a more dedicated 'move_op', not simply 'load_op'.
+	}
+
+	/// Create a new expression from a variable-copy (load) op.
+	///
+	/// Note that while this expression is valid, it cannot be evaluated,
+	/// since the variable is not loaded before use. Such "variable based
+	/// expressions" are the only kind of valid expression that cannot be
+	/// evaluated.
+	#[inline]
+	pub fn cp_var_in(allocator: A, var: Var) -> Result<Self, &'static str> {
+		unsafe { Self::from_iters_in(allocator, [var.load_op()], []) }
+		// TODO: Use a more dedicated 'copy_op', not simply 'load_op'.
 	}
 
 	/// Create an expression from raw operations and constants.
@@ -322,7 +399,7 @@ where
 	/// This method exhibits undefined behavior in the following cases:
 	/// - `ops` and `constants` must together form a "valid" expression,
 	///   otherwise evaluation is undefined behavior.
-	pub unsafe fn from_iters_unchecked_in(
+	pub unsafe fn from_iters_in(
 		allocator: A,
 		ops: impl IntoIterator<Item = Op>,
 		constants: impl IntoIterator<Item = T>,
@@ -375,6 +452,33 @@ impl<T> Expr<T, allocator_api2::alloc::Global> {
 		Self::constant_in(allocator_api2::alloc::Global, expr_constant).unwrap()
 	}
 
+	/// Alias for [`Self::arg_in`] w/default allocator.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the new single-argument expression.
+	#[inline]
+	pub fn arg() -> Self {
+		Self::arg_in(allocator_api2::alloc::Global).unwrap()
+	}
+
+	/// Alias for [`Self::mv_var`] w/default allocator.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the new move-variable expression.
+	#[inline]
+	pub fn mv_var(var: Var) -> Self {
+		Self::mv_var_in(allocator_api2::alloc::Global, var).unwrap()
+	}
+
+	/// Alias for [`Self::cp_var`] w/default allocator.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the new move-variable expression.
+	#[inline]
+	pub fn cp_var(var: Var) -> Self {
+		Self::cp_var_in(allocator_api2::alloc::Global, var).unwrap()
+	}
+
 	/// Alias for [`Self::from_iters_unchecked_in`] w/default allocator.
 	///
 	/// # Panics
@@ -387,14 +491,12 @@ impl<T> Expr<T, allocator_api2::alloc::Global> {
 	/// By using this method, the user must take responsibility for
 	/// the validity of the resulting expression.
 	#[inline]
-	pub unsafe fn from_iters_unchecked(
+	pub unsafe fn from_iters(
 		ops: impl IntoIterator<Item = Op>,
 		constants: impl IntoIterator<Item = T>,
 	) -> Self {
-		unsafe {
-			Self::from_iters_unchecked_in(allocator_api2::alloc::Global, ops, constants)
-		}
-		.unwrap()
+		unsafe { Self::from_iters_in(allocator_api2::alloc::Global, ops, constants) }
+			.unwrap()
 	}
 }
 

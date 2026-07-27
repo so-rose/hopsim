@@ -328,10 +328,9 @@ where
 	/// - When, upon encountering any unary [`Op`], `stack.len() == 0`.
 	/// - When evaluation has finished, but a result cannot be extracted, since
 	///   `stack.len() == 0`.
-	/// - When (somehow) [`Op`] was created using an invalid discriminant.
 	///
 	/// Hopefully it is clear why [`Expr`] goes to such lengths to ensure that safe methods
-	/// cannot result in a malformed [`Expr`]: That frees this method  so that it may be presumed to be
+	/// cannot result in a malformed [`Expr`]: That frees this method so that it may be presumed to be
 	/// "well-formed" if the user has only used safe methods to construct it.
 	/// To us, "well-formed" means "always evaluates safely given appropriate arguments".
 	pub unsafe fn eval_with_stack_unchecked<SA>(

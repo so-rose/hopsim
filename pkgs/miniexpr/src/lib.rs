@@ -30,9 +30,20 @@ pub use expr::{
 	Expr, TryCastExprError, TryCastFromExpr, TryCastIntoExpr, TryConvertExprError,
 	TryFromExpr, TryIntoExpr,
 };
-pub use op::{Arg, Constant, Op, Var};
+pub use op::{
+	Arg, BinaryOp, Constant, Op, ProgramOp, UnaryOp, Var, VarLoadOp, VarOp, VarStoreOp,
+};
 pub use traits::{
 	Abs, Cbrt, Cos, Cosh, Dot, Exp, Exp2, ExpM1, HasPhysicalConstants, Ln, Log2, Log10,
 	Magnitude, Max, Min, Pow, Recip, Round, Sin, Sinh, Sqrt, Tan, Tanh, UnaryMax,
 	UnaryMin,
 };
+
+/// Traits needed to make working with miniexpr expressions nicer.
+pub mod prelude {
+	pub use super::{
+		Abs, Cbrt, Cos, Cosh, Dot, Exp, Exp2, ExpM1, HasPhysicalConstants, Ln, Log2,
+		Log10, Magnitude, Max, Min, Pow, Recip, Round, Sin, Sinh, Sqrt, Tan, Tanh,
+		UnaryMax, UnaryMin,
+	};
+}
