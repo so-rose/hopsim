@@ -44,30 +44,29 @@ where
 	type Error = TryConvertExprError;
 
 	fn try_from_expr(expr: Expr<T, A>) -> Result<Self, Self::Error> {
-		let (ops, old_constants) = expr.into_parts();
-		let constants = {
-			let mut constants: Vec<K, A> =
-				Vec::new_in(old_constants.allocator().clone());
-			constants.try_reserve(old_constants.len())?;
+		let (ops, old_values) = expr.into_parts();
+		let values = {
+			let mut values: Vec<K, A> = Vec::new_in(old_values.allocator().clone());
+			values.try_reserve(old_values.len())?;
 
-			for old_constant in old_constants {
+			for old_constant in old_values {
 				// Guaranteed to succeed, since 'try_reserve' made the space.
-				let _ = constants.push_within_capacity(old_constant.into());
+				let _ = values.push_within_capacity(old_constant.into());
 			}
 
-			constants
+			values
 		};
 
-		Ok(unsafe { Self::from_parts_unchecked(ops, constants) })
+		Ok(unsafe { Self::from_parts_unchecked(ops, values) })
 	}
 }
 
 /// Error describing why an [`Expr`] to [`Expr`] conversion failed.
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum TryConvertExprError {
-	/// Unable to allocate enough memory to contain the constants of the converted expression.
-	#[error("failed to allocate memory for post-cast constants")]
-	AllocateConstants(#[from] allocator_api2::collections::TryReserveError),
+	/// Unable to allocate enough memory to contain the values of the converted expression.
+	#[error("failed to allocate memory for post-cast values")]
+	AllocateValues(#[from] allocator_api2::collections::TryReserveError),
 }
 
 //####################
@@ -95,15 +94,14 @@ where
 	type Error = TryCastExprError;
 
 	fn try_cast_from_expr(expr: Expr<T, A>) -> Result<Self, Self::Error> {
-		let (ops, old_constants) = expr.into_parts();
-		let constants = {
-			let mut constants: Vec<K, A> =
-				Vec::new_in(old_constants.allocator().clone());
-			constants.try_reserve(old_constants.len())?;
+		let (ops, old_values) = expr.into_parts();
+		let values = {
+			let mut values: Vec<K, A> = Vec::new_in(old_values.allocator().clone());
+			values.try_reserve(old_values.len())?;
 
-			for old_constant in old_constants {
+			for old_constant in old_values {
 				// Guaranteed to succeed, since 'try_reserve' made the space.
-				let _ = constants.push_within_capacity(
+				let _ = values.push_within_capacity(
 					num_traits::NumCast::from(old_constant).ok_or_else(|| {
 						TryCastExprError::Cast {
 							old_type_name: std::any::type_name::<T>(),
@@ -113,19 +111,19 @@ where
 				);
 			}
 
-			constants
+			values
 		};
 
-		Ok(unsafe { Self::from_parts_unchecked(ops, constants) })
+		Ok(unsafe { Self::from_parts_unchecked(ops, values) })
 	}
 }
 
 /// Error describing why an [`Expr`] to [`Expr`] cast failed.
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum TryCastExprError {
-	/// Unable to allocate enough memory to contain the constants of the converted expression.
-	#[error("failed to allocate memory for post-cast constants")]
-	AllocateConstants(#[from] allocator_api2::collections::TryReserveError),
+	/// Unable to allocate enough memory to contain the values of the converted expression.
+	#[error("failed to allocate memory for post-cast values")]
+	AllocateValues(#[from] allocator_api2::collections::TryReserveError),
 
 	/// Unable to perform the cast in a sensible manner.
 	#[error(

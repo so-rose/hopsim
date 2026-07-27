@@ -39,5 +39,3 @@ pub use convert::{
 pub use eval::EvalWithStackError;
 #[cfg(feature = "alloc")]
 pub use ty::Expr;
-#[cfg(feature = "alloc")]
-pub use var::VarExprStub;

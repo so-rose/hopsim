@@ -40,7 +40,7 @@ where
 	/// Non-`None` before the first usage of [`Self::mv`] or [`Self::cp`].
 	expr: Option<Expr<T, A>>,
 
-	/// Allocators to use for generated `(ops, constants)` vectors.
+	/// Allocators to use for generated expression.
 	///
 	/// Non-`None` after the first usage of [`Self::cp`].
 	allocator: A,
@@ -98,7 +98,7 @@ where
 
 				Ok(expr)
 			}
-			None => Expr::mv_var_in(self.allocator, self.var)
+			None => Expr::try_mv_var_in(self.allocator, self.var)
 				.map_err(VarExprStubError::CreateMoveVarExpr),
 		}
 	}
@@ -123,7 +123,7 @@ where
 
 				Ok(expr)
 			}
-			None => Expr::cp_var_in(self.allocator.clone(), self.var)
+			None => Expr::try_cp_var_in(self.allocator.clone(), self.var)
 				.map_err(VarExprStubError::CreateCopyVarExpr),
 		}
 	}

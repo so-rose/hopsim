@@ -67,20 +67,17 @@ where
 		self.try_ensure_ops_capacity(min_ops_capacity)
 			.map_err(OpError::OpsMallocFailed)?;
 
-		// Ensure enough capacity is reserved to fill `constants` with `rhs_constants`.
-		let min_constants_capacity = self
-			.constants()
-			.len()
-			.checked_add(rhs.constants().len())
-			.ok_or({
+		// Ensure enough capacity is reserved to fill `values` with `rhs_values`.
+		let min_values_capacity =
+			self.values().len().checked_add(rhs.values().len()).ok_or({
 				core::hint::cold_path();
 				OpError::ReqOpsCapacityExceedsUMax
 			})?;
-		self.try_ensure_constants_capacity(min_constants_capacity)
-			.map_err(OpError::ConstantsMallocFailed)?;
+		self.try_ensure_values_capacity(min_values_capacity)
+			.map_err(OpError::ValuesMallocFailed)?;
 
 		// Extract the RHS expr into its raw parts.
-		let (rhs_ops, rhs_constants) = rhs.into_parts();
+		let (rhs_ops, rhs_values) = rhs.into_parts();
 
 		// TODO: Rewrite RHS variable operations to fit into available variables on LHS.
 		// - First we should make a LUT of RHS vars to LHS vars.
@@ -100,7 +97,7 @@ where
 		// SAFETY: This is safe because of the manual capacity reservation.
 		unsafe { self.fill_ops_unchecked([op.into()]) }
 		// SAFETY: This is safe because of the manual capacity reservation.
-		unsafe { self.fill_constants_unchecked(rhs_constants) }
+		unsafe { self.fill_values_unchecked(rhs_values) }
 
 		Ok(self)
 	}
@@ -119,18 +116,18 @@ where
 		self.try_ensure_ops_capacity(min_ops_capacity)
 			.map_err(OpError::OpsMallocFailed)?;
 
-		// Ensure enough capacity is reserved to fill `constants` with one extra constant.
-		let min_constants_capacity = self.constants().len().checked_add(1).ok_or({
+		// Ensure enough capacity is reserved to fill `values` with one extra constant.
+		let min_values_capacity = self.values().len().checked_add(1).ok_or({
 			core::hint::cold_path();
 			OpError::ReqOpsCapacityExceedsUMax
 		})?;
-		self.try_ensure_constants_capacity(min_constants_capacity)
-			.map_err(OpError::ConstantsMallocFailed)?;
+		self.try_ensure_values_capacity(min_values_capacity)
+			.map_err(OpError::ValuesMallocFailed)?;
 
 		// SAFETY: This is safe because of the manual capacity reservation.
 		unsafe { self.fill_ops_unchecked([Op::Constant, op.into()]) }
 		// SAFETY: This is safe because of the manual capacity reservation.
-		unsafe { self.fill_constants_unchecked([value]) }
+		unsafe { self.fill_values_unchecked([value]) }
 
 		Ok(self)
 	}
@@ -201,7 +198,7 @@ where
 	/// Create a new expression that contains and evaluates to
 	/// a single value, `T::zero()`.
 	pub fn zero_in(allocator: A) -> Result<Self, &'static str> {
-		Self::value_in(allocator, T::zero())
+		Self::try_value_in(allocator, T::zero())
 	}
 }
 
@@ -229,8 +226,8 @@ where
 	fn is_zero(&self) -> bool {
 		self.ops().len() == 1
 			&& *self.ops().first().unwrap() == Op::Constant
-			&& self.constants().len() == 1
-			&& self.constants().first().unwrap() == &T::zero()
+			&& self.values().len() == 1
+			&& self.values().first().unwrap() == &T::zero()
 	}
 }
 
@@ -498,9 +495,9 @@ pub enum OpError {
 
 	/// Encountered when the newly required number of operations would exceed [`usize::MAX`].
 	#[error(
-		"unable to implement binary op, since that would make the final expression's `constants.capacity() > usize::MAX`"
+		"unable to implement binary op, since that would make the final expression's `values.capacity() > usize::MAX`"
 	)]
-	ReqConstantsCapacityExceedsUMax,
+	ReqValuesCapacityExceedsUMax,
 
 	/// Encountered when memory could not be allocated for one additional operation.
 	#[error("unable to allocate memory for the store-variable operation")]
@@ -508,5 +505,5 @@ pub enum OpError {
 
 	/// Encountered when memory could not be allocated for one additional operation.
 	#[error("unable to allocate memory for the store-variable operation")]
-	ConstantsMallocFailed(allocator_api2::collections::TryReserveError),
+	ValuesMallocFailed(allocator_api2::collections::TryReserveError),
 }

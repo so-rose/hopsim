@@ -264,11 +264,11 @@ where
 	///
 	/// ## Use of `Clone`
 	/// `T.clone()` is used only in the following scenarios:
-	/// - Each time a constant is loaded from `self.constants`.
+	/// - Each time a value is loaded from `self.values`.
 	/// - Each time a stored variable is loaded.
 	///
 	/// It's recommended to choose `T`s for which cloning is cheap, and in particular,
-	/// to only use cheaply-cloned `T`s to populate `self.constants`.
+	/// to only use cheaply-cloned `T`s to populate `self.values`.
 	///
 	/// ## Philosophy
 	/// In general method makes every effort to maximize performance, at the cost of using more
@@ -322,7 +322,7 @@ where
 	/// In the rare and dangeous case where [`Expr`] cannot be presumed to be "well-formed", then
 	/// this method may additionally cause UB in the following cases:
 	/// - When the number of [`Op::Constant`] entries in [`Self::ops`] exceeds
-	///   `self.constants.len()`.
+	///   `self.values.len()`.
 	/// - When, upon encountering any variable-store [`Op`], `stack.len() == 0`.
 	/// - When, upon encountering any binary [`Op`], `stack.len() < 2`.
 	/// - When, upon encountering any unary [`Op`], `stack.len() == 0`.
@@ -342,7 +342,7 @@ where
 		SA: Allocator,
 	{
 		let mut args = args.into_iter();
-		let mut consts = self.constants().iter();
+		let mut consts = self.values().iter();
 		let mut vars = [T::default(), T::default()];
 
 		// Evaluate one operation at a time, altering the stack incrementally
@@ -355,7 +355,7 @@ where
 				// "Program" Operations
 				Op::Constant => {
 					// SAFETY: UB if the number of `Op::Constant` operations
-					// in `self.ops` exceeds `self.constants.len()`.
+					// in `self.ops` exceeds `self.values.len()`.
 					unsafe { consts.next().unwrap_unchecked() }.clone()
 				}
 				Op::Arg => {
