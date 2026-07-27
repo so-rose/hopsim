@@ -445,37 +445,33 @@ macro_rules! impl_unary_op {
 			/// - If `self.ops` cannot be extended by one, due to
 			///   memory allocation failure.
 			fn $method(self) -> Self::Output {
-				let (mut ops, constants) = self.into_parts();
-
-				ops.extend([$op]);
-
-				unsafe { Self::from_parts_unchecked(ops, constants) }
+				self.try_unary_arg($op).unwrap()
 			}
 		}
 	};
 }
 
-impl_unary_op!(core::ops::Neg, neg, Op::Neg);
-impl_unary_op!(Abs, abs, Op::Abs);
-impl_unary_op!(Recip, recip, Op::Recip);
-impl_unary_op!(Sqrt, sqrt, Op::Sqrt);
-impl_unary_op!(Cbrt, cbrt, Op::Cbrt);
-impl_unary_op!(Round, round, Op::Round);
-impl_unary_op!(UnaryMin, unary_min, Op::UnaryMin);
-impl_unary_op!(UnaryMax, unary_max, Op::UnaryMax);
-impl_unary_op!(Magnitude, magnitude, Op::Magnitude);
-impl_unary_op!(Exp, exp, Op::Exp);
-impl_unary_op!(ExpM1, exp_m1, Op::ExpM1);
-impl_unary_op!(Exp2, exp2, Op::Exp2);
-impl_unary_op!(Ln, ln, Op::Ln);
-impl_unary_op!(Log2, log2, Op::Log2);
-impl_unary_op!(Log10, log10, Op::Log10);
-impl_unary_op!(Cos, cos, Op::Cos);
-impl_unary_op!(Sin, sin, Op::Sin);
-impl_unary_op!(Tan, tan, Op::Tan);
-impl_unary_op!(Cosh, cosh, Op::Cosh);
-impl_unary_op!(Sinh, sinh, Op::Sinh);
-impl_unary_op!(Tanh, tanh, Op::Tanh);
+impl_unary_op!(core::ops::Neg, neg, UnaryOp::Neg);
+impl_unary_op!(Abs, abs, UnaryOp::Abs);
+impl_unary_op!(Recip, recip, UnaryOp::Recip);
+impl_unary_op!(Sqrt, sqrt, UnaryOp::Sqrt);
+impl_unary_op!(Cbrt, cbrt, UnaryOp::Cbrt);
+impl_unary_op!(Round, round, UnaryOp::Round);
+impl_unary_op!(UnaryMin, unary_min, UnaryOp::UnaryMin);
+impl_unary_op!(UnaryMax, unary_max, UnaryOp::UnaryMax);
+impl_unary_op!(Magnitude, magnitude, UnaryOp::Magnitude);
+impl_unary_op!(Exp, exp, UnaryOp::Exp);
+impl_unary_op!(ExpM1, exp_m1, UnaryOp::ExpM1);
+impl_unary_op!(Exp2, exp2, UnaryOp::Exp2);
+impl_unary_op!(Ln, ln, UnaryOp::Ln);
+impl_unary_op!(Log2, log2, UnaryOp::Log2);
+impl_unary_op!(Log10, log10, UnaryOp::Log10);
+impl_unary_op!(Cos, cos, UnaryOp::Cos);
+impl_unary_op!(Sin, sin, UnaryOp::Sin);
+impl_unary_op!(Tan, tan, UnaryOp::Tan);
+impl_unary_op!(Cosh, cosh, UnaryOp::Cosh);
+impl_unary_op!(Sinh, sinh, UnaryOp::Sinh);
+impl_unary_op!(Tanh, tanh, UnaryOp::Tanh);
 
 //####################
 //# - enum: Operator Errors
