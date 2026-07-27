@@ -23,6 +23,8 @@ mod convert;
 mod eval;
 #[cfg(feature = "alloc")]
 pub mod ops;
+#[cfg(all(feature = "alloc", feature = "serde"))]
+mod serde;
 #[cfg(feature = "alloc")]
 mod ty;
 #[cfg(feature = "alloc")]
