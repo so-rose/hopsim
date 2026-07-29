@@ -23,7 +23,7 @@ use allocator_api2::{alloc::Allocator, vec::Vec};
 
 //####################
 //# - trait: Convert from Expr
-//####################
+//# ###################
 /// Fallible conversion from [`Expr`].
 pub trait TryFromExpr<T, A>: Sized
 where
@@ -46,7 +46,8 @@ where
 	fn try_from_expr(expr: Expr<T, A>) -> Result<Self, Self::Error> {
 		let (ops, old_values) = expr.into_parts();
 		let values = {
-			let mut values: Vec<K, A> = Vec::new_in(old_values.allocator().clone());
+			let mut values: Vec<K, A> =
+				Vec::new_in(old_values.allocator().clone());
 			values.try_reserve(old_values.len())?;
 
 			for old_constant in old_values {
@@ -64,14 +65,15 @@ where
 /// Error describing why an [`Expr`] to [`Expr`] conversion failed.
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum TryConvertExprError {
-	/// Unable to allocate enough memory to contain the values of the converted expression.
+	/// Unable to allocate enough memory to contain the values of the converted
+	/// expression.
 	#[error("failed to allocate memory for post-cast values")]
 	AllocateValues(#[from] allocator_api2::collections::TryReserveError),
 }
 
 //####################
 //# - trait: Cast from Expr
-//####################
+//# ###################
 /// Fallible, lossy cast from [`Expr`].
 pub trait TryCastFromExpr<T, A>: Sized
 where
@@ -96,18 +98,19 @@ where
 	fn try_cast_from_expr(expr: Expr<T, A>) -> Result<Self, Self::Error> {
 		let (ops, old_values) = expr.into_parts();
 		let values = {
-			let mut values: Vec<K, A> = Vec::new_in(old_values.allocator().clone());
+			let mut values: Vec<K, A> =
+				Vec::new_in(old_values.allocator().clone());
 			values.try_reserve(old_values.len())?;
 
 			for old_constant in old_values {
 				// Guaranteed to succeed, since 'try_reserve' made the space.
 				let _ = values.push_within_capacity(
-					num_traits::NumCast::from(old_constant).ok_or_else(|| {
-						TryCastExprError::Cast {
+					num_traits::NumCast::from(old_constant).ok_or_else(
+						|| TryCastExprError::Cast {
 							old_type_name: std::any::type_name::<T>(),
 							new_type_name: std::any::type_name::<K>(),
-						}
-					})?,
+						},
+					)?,
 				);
 			}
 
@@ -121,13 +124,15 @@ where
 /// Error describing why an [`Expr`] to [`Expr`] cast failed.
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum TryCastExprError {
-	/// Unable to allocate enough memory to contain the values of the converted expression.
+	/// Unable to allocate enough memory to contain the values of the converted
+	/// expression.
 	#[error("failed to allocate memory for post-cast values")]
 	AllocateValues(#[from] allocator_api2::collections::TryReserveError),
 
 	/// Unable to perform the cast in a sensible manner.
 	#[error(
-		"failed to cast constant of old type '{old_type_name}' to '{new_type_name}'"
+		"failed to cast constant of old type '{old_type_name}' to \
+		 '{new_type_name}'"
 	)]
 	Cast {
 		/// Name of the inner type (`T`) from which the cast was attempted.
@@ -139,7 +144,7 @@ pub enum TryCastExprError {
 
 //####################
 //# - trait: Convert to Expr
-//####################
+//# ###################
 /// Fallible conversion to [`Expr`].
 pub trait TryIntoExpr<K, A>: Sized
 where
@@ -166,7 +171,7 @@ where
 
 //####################
 //# - trait: Cast to Expr
-//####################
+//# ###################
 /// Fallible, lossy conversion to [`Expr`].
 pub trait TryCastIntoExpr<K, A>: Sized
 where

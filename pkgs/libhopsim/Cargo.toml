@@ -11,9 +11,6 @@ license = { workspace = true }
 keywords = []
 categories = []
 
-[lints]
-workspace = true
-
 [dependencies]
 hopsim-fdtd = { workspace = true, optional = true }
 hopsim-fdtd-cpu = { workspace = true, optional = true }
@@ -25,21 +22,21 @@ hopsim-simdata-hdf5 = { workspace = true, optional = true }
 [features]
 default = ["alloc", "std"]
 alloc = [
-        "hopsim-fdtd?/alloc",
-        "hopsim-fdtd-cpu?/alloc",
-        "hopsim-fdtd-cuda?/alloc",
-        "hopsim-fdtd-naive?/alloc",
-        "hopsim-simdata?/alloc",
-        "hopsim-simdata-hdf5?/alloc",
+	"hopsim-fdtd-cpu?/alloc",
+	"hopsim-fdtd-cuda?/alloc",
+	"hopsim-fdtd-naive?/alloc",
+	"hopsim-fdtd?/alloc",
+	"hopsim-simdata-hdf5?/alloc",
+	"hopsim-simdata?/alloc",
 ]
 std = [
-        "alloc",
-        "hopsim-fdtd?/std",
-        "hopsim-fdtd-cpu?/std",
-        "hopsim-fdtd-cuda?/std",
-        "hopsim-fdtd-naive?/std",
-        "hopsim-simdata?/std",
-        "hopsim-simdata-hdf5?/std",
+	"alloc",
+	"hopsim-fdtd-cpu?/std",
+	"hopsim-fdtd-cuda?/std",
+	"hopsim-fdtd-naive?/std",
+	"hopsim-fdtd?/std",
+	"hopsim-simdata-hdf5?/std",
+	"hopsim-simdata?/std",
 ]
 
 ####################
@@ -57,28 +54,25 @@ traits-simdata = ["dep:hopsim-simdata"]
 
 # TODO: Consider a feature gating `async` methods on traits (?).
 
-
 ####################
 # - Solver Backends
 ####################
 ## Enables the optimized CPU-based FDTD solver.
-solver-fdtd-cpu = ["traits-fdtd", "dep:hopsim-fdtd-cpu"]
+solver-fdtd-cpu = ["dep:hopsim-fdtd-cpu", "traits-fdtd"]
 ## Enables the optimized CUDA-based FDTD solver.
-solver-fdtd-cuda = ["traits-fdtd", "dep:hopsim-fdtd-cuda"]
+solver-fdtd-cuda = ["dep:hopsim-fdtd-cuda", "traits-fdtd"]
 ## Enables the "naive" FDTD solver.
-solver-fdtd-naive = ["traits-fdtd", "dep:hopsim-fdtd-naive"]
-
+solver-fdtd-naive = ["dep:hopsim-fdtd-naive", "traits-fdtd"]
 
 ####################
 # - SimData Backends
 ####################
 ## [REQ: C Compiler] Enables use of HDF5-based as simulation data storage.
-simdata-hdf5 = ["traits-simdata", "dep:hopsim-simdata-hdf5"]
+simdata-hdf5 = ["dep:hopsim-simdata-hdf5", "traits-simdata"]
 # NOTE: In the future, we intend to also support the following simdata backends:
 # - Numpy (for easy Python interop on small sims, maybe w/xarray frontend?)
 # - Zarr (for the biggest of the data)
 # - OpenVDB (for viz)
-
 
 ####################
 # - Vendoring
@@ -88,3 +82,6 @@ vendor = ["vendor-libhdf5"]
 
 ## Vendor the `libhdf5` library (enables static linking).
 vendor-libhdf5 = ["hopsim-simdata-hdf5?/vendor-libhdf5"]
+
+[lints]
+workspace = true

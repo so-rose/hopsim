@@ -14,4 +14,5 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-//! Slow but simple backend for solving EM sims by FDTD, within the `hopsim` system.
+//! Slow but simple backend for solving EM sims by FDTD, within the `hopsim`
+//! system.

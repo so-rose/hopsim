@@ -12,24 +12,31 @@ keywords = []
 categories = []
 default-run = "hopsim"
 
-[lints]
-workspace = true
+[package.metadata.deb]
+maintainer = "Sofus Albert Høgsbro Rose <sofus@sofusrose.com>"
+copyright = "2026, Sofus Albert Høgsbro Rose <sofus@sofusrose.com>"
+license-file = ["LICENSE"]
+extended-description = """\
+A modular 3D FDTD solver w/GPU acceleration."""
+depends = []
+section = "science"
+priority = "optional"
 
 [dependencies]
-clap = { workspace = true, features = ["std", "error-context", "help", "suggestions", "usage", "deprecated", "derive", "env", "unicode", "wrap_help"] }
+clap = { workspace = true, features = ["deprecated", "derive", "env", "error-context", "help", "std", "suggestions", "unicode", "usage", "wrap_help"] }
 clap-verbosity-flag = { workspace = true, features = ["serde", "tracing"] }
-emsim = { workspace = true, features = ["std", "serde", "tracing"] }
+emsim = { workspace = true, features = ["serde", "std", "tracing"] }
+indicatif = { workspace = true, features = ["improved_unicode", "rayon", "tokio"] }
 libhopsim = { workspace = true, features = ["std", "traits-simdata"] }
-indicatif = { workspace = true, features = ["rayon", "tokio", "improved_unicode"] }
-num-format = { workspace = true, features = ["std", "serde", "with-serde", "with-system-locale"] }
+num-format = { workspace = true, features = ["serde", "std", "with-serde", "with-system-locale"] }
 patharg = { workspace = true, features = ["serde", "tokio"] }
-thingbuf = { workspace = true, features = ["std", "parking_lot"] }
+thingbuf = { workspace = true, features = ["parking_lot", "std"] }
 thiserror = { workspace = true, features = ["std"] }
-tokio = { workspace = true, features = ["bytes", "parking_lot", "fs", "io-std", "io-util", "rt-multi-thread", "signal", "time"] } ## NOTE: 'tracing' is omitted - see workspace.
-toml = { workspace = true, features = ["std", "serde", "parse", "fast_hash"] }
-tracing = { workspace = true, features = ["std", "release_max_level_info"] }
+tokio = { workspace = true, features = ["bytes", "fs", "io-std", "io-util", "parking_lot", "rt-multi-thread", "signal", "time"] }  ## NOTE: 'tracing' is omitted - see workspace.
+toml = { workspace = true, features = ["fast_hash", "parse", "serde", "std"] }
+tracing = { workspace = true, features = ["release_max_level_info", "std"] }
 tracing-indicatif = { workspace = true }
-tracing-subscriber = { workspace = true, features = ["std", "parking_lot", "serde", "tracing", "tracing-serde", "ansi", "fmt"] }
+tracing-subscriber = { workspace = true, features = ["ansi", "fmt", "parking_lot", "serde", "std", "tracing", "tracing-serde"] }
 
 # TODO: Enable wild (https://crates.io/crates/wild) for cross-platform glob parsing of simulation file paths.
 # TODO: Enable clap-i18n-richformatter (https://crates.io/crates/clap-i18n-richformatter) for localized --help text.
@@ -37,19 +44,18 @@ tracing-subscriber = { workspace = true, features = ["std", "parking_lot", "serd
 # TODO: Enable clap_complete (https://crates.io/crates/clap_complete) for generating shell completions.
 # TODO: Enable --color argument, ex. via colorchoice-clap (https://crates.io/crates/colorchoice-clap).
 
-
 [features]
 default = [
 	# CLI Features
 	"cli-color",
-	# Methods
-	"method-fdtd",
-	"fdtd-cpu",
-	"fdtd-cuda",
-	"fdtd-naive",
 	# DTypes
 	"dtype-f32",
 	"dtype-f64",
+	"fdtd-cpu",
+	"fdtd-cuda",
+	"fdtd-naive",
+	# Methods
+	"method-fdtd",
 	# Sim Data
 	"simdata-hdf5",
 	# Vendoring
@@ -62,17 +68,17 @@ default = [
 ## Enables color support in the CLI.
 cli-color = ["clap/color"]
 
+## Enable use of `hopsim`'s optimized CPU-based FDTD solver.
+fdtd-cpu = ["libhopsim/solver-fdtd-cpu", "method-fdtd"]
+## Enable use of `hopsim`'s optimized CUDA-based FDTD solver.
+fdtd-cuda = ["libhopsim/solver-fdtd-cuda", "method-fdtd"]
+## Enable use of `hopsim`'s simple/slow CPU-based FDTD solver.
+fdtd-naive = ["libhopsim/solver-fdtd-naive", "method-fdtd"]
 ####################
 # - Solver Methods
 ####################
 ## Enables use of FDTD solvers.
 method-fdtd = ["libhopsim/traits-fdtd"]
-## Enable use of `hopsim`'s optimized CPU-based FDTD solver.
-fdtd-cpu = ["method-fdtd", "libhopsim/solver-fdtd-cpu"]
-## Enable use of `hopsim`'s optimized CUDA-based FDTD solver.
-fdtd-cuda = ["method-fdtd", "libhopsim/solver-fdtd-cuda"]
-## Enable use of `hopsim`'s simple/slow CPU-based FDTD solver.
-fdtd-naive = ["method-fdtd", "libhopsim/solver-fdtd-naive"]
 
 ####################
 # - Solver DTypes
@@ -99,14 +105,5 @@ vendor = ["vendor-libhdf5"]
 ## Vendor the `libhdf5` library (enables static linking).
 vendor-libhdf5 = ["libhopsim/vendor-libhdf5"]
 
-
-
-[package.metadata.deb]
-maintainer = "Sofus Albert Høgsbro Rose <sofus@sofusrose.com>"
-copyright = "2026, Sofus Albert Høgsbro Rose <sofus@sofusrose.com>"
-license-file = ["LICENSE"]
-extended-description = """\
-A modular 3D FDTD solver w/GPU acceleration."""
-depends = []
-section = "science"
-priority = "optional"
+[lints]
+workspace = true

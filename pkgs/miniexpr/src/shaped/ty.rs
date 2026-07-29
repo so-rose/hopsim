@@ -14,11 +14,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-//! Simple type representing an object that might be a scalar, vector, or matrix.
+//! Simple type representing an object that might be a scalar, vector, or
+//! matrix.
 
 //####################
 //# - enum: Shaped Value
-//####################
+//# ###################
 /// Value that might be a scalar, vector, or some kind of square matrix.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 #[repr(u8)]
@@ -39,7 +40,7 @@ pub enum Shaped<T, const DIMS: usize> {
 
 //####################
 //# - impl: Default (w/fallible variant)
-//####################
+//# ###################
 impl<T, const DIMS: usize> Default for Shaped<T, DIMS>
 where
 	T: Default,
@@ -51,7 +52,7 @@ where
 
 //####################
 //# - impl(s): Number Traits
-//####################
+//# ###################
 impl<T, const DIMS: usize> num_traits::FromPrimitive for Shaped<T, DIMS>
 where
 	T: num_traits::FromPrimitive,
@@ -102,9 +103,9 @@ where
 
 //####################
 //# - impl: Variant Take/Unwrap Methods
-//####################
-/// Convenience macro used to implement `try_take_*` and `unwrap_*` methods on [`Shaped`], including
-/// a sensible error type.
+//# ###################
+/// Convenience macro used to implement `try_take_*` and `unwrap_*` methods on
+/// [`Shaped`], including a sensible error type.
 macro_rules! impl_take_and_unwrap_variant {
 	($try_take:ident, $unwrap:ident, $inner_type:ty, $error:ident, $variant:ident, $docname:literal) => {
 		impl<T, const DIMS: usize> Shaped<T, DIMS> {

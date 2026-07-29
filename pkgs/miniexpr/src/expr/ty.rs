@@ -24,7 +24,7 @@ use strum::IntoEnumIterator;
 
 //####################
 //# - struct: Expression
-//####################
+//# ###################
 /// General-purpose scalar-like expression which can be "evaluated".
 ///
 /// Depending on the internal type, "evaluation" might compute a number,
@@ -36,10 +36,10 @@ use strum::IntoEnumIterator;
 ///
 /// This is **surprisingly restrictive**:
 /// - Integers: **Not Allowed**. For example, `Div(3, 2)` is not an integer.
-/// - Reals: **Not Allowed**. General real numbers include `-1`, but
-///   `sqrt(-1) = ?` has _no real solution_.
-/// - Floats: **Allowed**. Wait, what? Well, `sqrt(-1) = NaN` is a perfectly valid
-///   float. _Technically, floats represent extended reals_.
+/// - Reals: **Not Allowed**. General real numbers include `-1`, but `sqrt(-1) =
+///   ?` has _no real solution_.
+/// - Floats: **Allowed**. Wait, what? Well, `sqrt(-1) = NaN` is a perfectly
+///   valid float. _Technically, floats represent extended reals_.
 ///
 /// So long as this restriction is upheld, the utilized type may be anything
 /// with "number-like" and "scalar-like" semantics:
@@ -60,13 +60,15 @@ use strum::IntoEnumIterator;
 /// - `ops`: A preallocated array of type `RealOp` and size `StackSize`.
 /// - `consts`: A preallocated array of size `StackSize`.
 ///
-/// To ensure lightweight memory usage, the discriminant of `RealOp` was manually
-/// set to `u8`, aka. one byte.
+/// To ensure lightweight memory usage, the discriminant of `RealOp` was
+/// manually set to `u8`, aka. one byte.
 /// Therefore, overhead of `RealExpr` is minimal:
 ///
 /// - `total_bytes_consts = StackSize * sizeof(RealOp) = StackSize`
 /// - `total_bytes_ops = StackSize * sizeof(T)`
-/// - `total_bytes = total_bytes_ops + total_bytes_consts = StackSize + StackSize * sizeof(T)`
+/// - `total_bytes = total_bytes_ops + total_bytes_consts = StackSize +
+///   StackSize
+///   * sizeof(T)`
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Expr<T, A: Allocator = allocator_api2::alloc::Global> {
 	/// Operations to evaluate the expression with.
@@ -78,7 +80,7 @@ pub struct Expr<T, A: Allocator = allocator_api2::alloc::Global> {
 
 //####################
 //# - impl: Default (w/fallible variant)
-//####################
+//# ###################
 impl<T, A> Expr<T, A>
 where
 	T: Default,
@@ -114,14 +116,14 @@ where
 
 //####################
 //# - impl: Methods
-//####################
+//# ###################
 impl<T, A> Expr<T, A>
 where
 	A: Allocator,
 {
 	//####################
 	//# - Access
-	//####################
+	//# ###################
 	/// Consume the expression, extracting operations and values.
 	#[inline]
 	pub fn into_parts(self) -> (Vec<Op, A>, Vec<T, A>) {
@@ -142,20 +144,22 @@ where
 	/// Access the expression operations by mutable reference.
 	///
 	/// # Safety
-	/// This method does not itself exhibit undefined behavior, but is nonetheless
-	/// marked `unsafe`, since it allows arbitrary changes to [`Self::ops`].
+	/// This method does not itself exhibit undefined behavior, but is
+	/// nonetheless marked `unsafe`, since it allows arbitrary changes to
+	/// [`Self::ops`].
 	///
-	/// This, in turn, might result in an invalid expression, and therefore undefined
-	/// behavior from that point forward.
+	/// This, in turn, might result in an invalid expression, and therefore
+	/// undefined behavior from that point forward.
 	#[inline]
 	pub unsafe fn ops_mut(&mut self) -> &mut [Op] {
 		&mut self.ops
 	}
 	/// Access the expression operations by mutable reference.
 	///
-	/// Unlike its counterpart [`Self::ops_mut`], it's not unsafe to swap the values
-	/// of expression values. However, it's suggested to prefer [`crate::Arg`] for
-	/// cases where one desires the expression to be altered when run (like calling a function).
+	/// Unlike its counterpart [`Self::ops_mut`], it's not unsafe to swap the
+	/// values of expression values. However, it's suggested to prefer
+	/// [`crate::Arg`] for cases where one desires the expression to be altered
+	/// when run (like calling a function).
 	#[inline]
 	pub fn values_mut(&mut self) -> &mut [T] {
 		&mut self.values
@@ -163,7 +167,7 @@ where
 
 	//####################
 	//# - Arg/Var Management
-	//####################
+	//# ###################
 	/// Count the number of times the given operation occurs in the expression.
 	pub fn count_of_ops(&self, op: Op) -> usize {
 		self.ops.iter().filter(|_op| **_op == op).count()
@@ -183,9 +187,11 @@ where
 			.count()
 	}
 
-	/// The unique index of [`Self::ops`] where the given argument (index) is introduced.
+	/// The unique index of [`Self::ops`] where the given argument (index) is
+	/// introduced.
 	///
-	/// Returns [`Option::None`] when the argument index is not found in the expression.
+	/// Returns [`Option::None`] when the argument index is not found in the
+	/// expression.
 	pub fn idx_of_argop(&self, arg: usize) -> Option<usize> {
 		self.ops()
 			.iter()
@@ -196,8 +202,8 @@ where
 	}
 	/// The index of [`Self::ops`] where the given variable is first stored.
 	///
-	/// Returns [`Option::None`] when the given variable is never stored during expression
-	/// evaluation.
+	/// Returns [`Option::None`] when the given variable is never stored during
+	/// expression evaluation.
 	pub fn idx_of_var_storeop(&self, var: Var) -> Option<usize> {
 		self.ops()
 			.iter()
@@ -206,8 +212,8 @@ where
 			.map(|(idx_op, _op)| idx_op)
 	}
 
-	/// Get the next [`Var`] that does not (yet) have a 'store' instruction, and is therefore
-	/// available for use.
+	/// Get the next [`Var`] that does not (yet) have a 'store' instruction, and
+	/// is therefore available for use.
 	///
 	/// Returns [`Option::None`] when all variables are in use.
 	pub fn next_unused_var(&self) -> Option<Var> {
@@ -216,13 +222,15 @@ where
 
 	//####################
 	//# - Memory Management
-	//####################
-	/// Current allocated capacity of [`Self::ops`], counted in elements of [`Op`].
+	//# ###################
+	/// Current allocated capacity of [`Self::ops`], counted in elements of
+	/// [`Op`].
 	#[inline]
 	pub fn ops_capacity(&self) -> usize {
 		self.ops.capacity()
 	}
-	/// Current allocated capacity of [`Self::values`], counted in elements of `T`.
+	/// Current allocated capacity of [`Self::values`], counted in elements of
+	/// `T`.
 	#[inline]
 	pub fn values_capacity(&self) -> usize {
 		self.values.capacity()
@@ -259,12 +267,17 @@ where
 		Ok(())
 	}
 
-	/// Fill `self.ops` with elements from an iterable, within `self.ops.capacity()`.
+	/// Fill `self.ops` with elements from an iterable, within
+	/// `self.ops.capacity()`.
 	///
 	/// # Safety
 	/// This method exhibits undefined behavior in the following cases:
-	/// - When `self.ops.len() + [#elements yielded by iterator] > self.ops.capacity()`.
-	pub unsafe fn fill_ops_unchecked(&mut self, ops: impl IntoIterator<Item = Op>) {
+	/// - When `self.ops.len() + [#elements yielded by iterator] >
+	///   self.ops.capacity()`.
+	pub unsafe fn fill_ops_unchecked(
+		&mut self,
+		ops: impl IntoIterator<Item = Op>,
+	) {
 		for op in ops {
 			unsafe { self.ops.push_within_capacity(op).unwrap_unchecked() }
 		}
@@ -273,8 +286,12 @@ where
 	///
 	/// # Safety
 	/// This method exhibits undefined behavior in the following cases:
-	/// - When `self.values.len() + [#elements yielded by iterator] > self.values.capacity()`.
-	pub unsafe fn fill_values_unchecked(&mut self, values: impl IntoIterator<Item = T>) {
+	/// - When `self.values.len() + [#elements yielded by iterator] >
+	///   self.values.capacity()`.
+	pub unsafe fn fill_values_unchecked(
+		&mut self,
+		values: impl IntoIterator<Item = T>,
+	) {
 		for constant in values {
 			unsafe {
 				self.values
@@ -284,7 +301,8 @@ where
 		}
 	}
 
-	/// Insert an operation without checking that the resulting expression makes sense.
+	/// Insert an operation without checking that the resulting expression makes
+	/// sense.
 	///
 	/// This method allocates when `self.ops.len() + 2 < self.ops.capacity()`.
 	///
@@ -331,7 +349,7 @@ where
 
 //####################
 //# - impl: Expr Creation
-//####################
+//# ###################
 impl<T, A> Expr<T, A>
 where
 	A: Allocator,
@@ -340,9 +358,12 @@ where
 	///
 	/// # Safety
 	/// This method exhibits undefined behavior in the following cases:
-	/// - When the resulting expression is invalid, due to improper choices of `ops`
-	///   and `values` form an invalid expression.
-	pub unsafe fn from_parts_unchecked(ops: Vec<Op, A>, values: Vec<T, A>) -> Self {
+	/// - When the resulting expression is invalid, due to improper choices of
+	///   `ops` and `values` form an invalid expression.
+	pub unsafe fn from_parts_unchecked(
+		ops: Vec<Op, A>,
+		values: Vec<T, A>,
+	) -> Self {
 		Self { ops, values }
 	}
 }
@@ -352,7 +373,7 @@ where
 {
 	//####################
 	//# - Fallible Creation w/Explicit Allocator
-	//####################
+	//# ###################
 	/// Create a new expression from a single value.
 	#[inline]
 	pub fn try_value_in(allocator: A, value: T) -> Result<Self, &'static str> {
@@ -364,7 +385,9 @@ where
 		allocator: A,
 		expr_constant: Constant,
 	) -> Result<Self, &'static str> {
-		unsafe { Self::try_from_iters_in(allocator, [expr_constant.into()], []) }
+		unsafe {
+			Self::try_from_iters_in(allocator, [expr_constant.into()], [])
+		}
 	}
 	/// Create a new expression from a single, predefined constant.
 	#[inline]
@@ -397,8 +420,8 @@ where
 	///
 	/// # Safety
 	/// This method exhibits undefined behavior in the following cases:
-	/// - `ops` and `values` must together form a "valid" expression,
-	///   otherwise evaluation is undefined behavior.
+	/// - `ops` and `values` must together form a "valid" expression, otherwise
+	///   evaluation is undefined behavior.
 	pub unsafe fn try_from_iters_in(
 		allocator: A,
 		ops: impl IntoIterator<Item = Op>,
@@ -407,9 +430,10 @@ where
 		let mut _ops = Vec::new_in(allocator.clone());
 		for op in ops {
 			if let Err(value) = _ops.push_within_capacity(op) {
-				_ops.try_reserve(1).map_err(
-					|_| "failed to reserve space while creating vector from iterator",
-				)?;
+				_ops.try_reserve(1).map_err(|_| {
+					"failed to reserve space while creating vector from \
+					 iterator"
+				})?;
 				// Guaranteed to succeed, since try_reserve() worked.
 				let _ = _ops.push_within_capacity(value);
 			}
@@ -418,9 +442,10 @@ where
 		let mut _values = Vec::new_in(allocator);
 		for value in values {
 			if let Err(value) = _values.push_within_capacity(value) {
-				_values.try_reserve(1).map_err(
-					|_| "failed to reserve space while creating vector from iterator",
-				)?;
+				_values.try_reserve(1).map_err(|_| {
+					"failed to reserve space while creating vector from \
+					 iterator"
+				})?;
 				// Guaranteed to succeed, since try_reserve() worked.
 				let _ = _values.push_within_capacity(value);
 			}
@@ -435,7 +460,7 @@ where
 {
 	//####################
 	//# - Fallible Creation w/Default Allocator
-	//####################
+	//# ###################
 	/// Alias for [`Self::try_value_in`] w/default allocator.
 	#[inline]
 	pub fn try_value(value: T) -> Result<Self, &'static str> {
@@ -474,7 +499,7 @@ where
 
 	//####################
 	//# - Infallible Creation w/Default Allocator
-	//####################
+	//# ###################
 	/// Alias for [`Self::try_value`] w/panic instead of [`Result`].
 	///
 	/// # Panics

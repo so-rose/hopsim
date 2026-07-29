@@ -11,9 +11,6 @@ license = { workspace = true }
 keywords = []
 categories = []
 
-[lints]
-workspace = true
-
 [dependencies]
 miniexpr = { workspace = true }
 num-traits = { workspace = true }
@@ -38,6 +35,9 @@ std = [
 ]
 
 ## Enable support for `serde`-based serialization and/or deserialization.
-serde = ["dep:serde", "compact_str?/serde"]
+serde = ["compact_str?/serde", "dep:serde"]
 ## Enable `tracing`-based logs from inside this crate.
 tracing = ["alloc", "dep:tracing"]
+
+[lints]
+workspace = true

@@ -14,7 +14,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-//! Simple type representing an object that might be a scalar, vector, or matrix.
+//! Simple type representing an object that might be a scalar, vector, or
+//! matrix.
 
 mod convert;
 mod expr_ops;
@@ -22,8 +23,8 @@ mod ops;
 mod ty;
 
 pub use ty::{
-	Shaped, TakeColVecError, TakeDiagMatError, TakeRowVecError, TakeScalarError,
-	TakeSqColMatError, TakeSqRowMatError, TakeVariantError,
+	Shaped, TakeColVecError, TakeDiagMatError, TakeRowVecError,
+	TakeScalarError, TakeSqColMatError, TakeSqRowMatError, TakeVariantError,
 };
 
 /// Alias for [`Shaped`] w/`DIMS=2`.

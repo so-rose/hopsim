@@ -18,14 +18,14 @@
 
 use super::Shaped;
 use crate::{
-	Abs, Cbrt, Cos, Cosh, Dot, Exp, Exp2, ExpM1, HasPhysicalConstants, Ln, Log2, Log10,
-	Magnitude, Max, Min, Pow, Recip, Round, Sin, Sinh, Sqrt, Tan, Tanh, UnaryMax,
-	UnaryMin,
+	Abs, Cbrt, Cos, Cosh, Dot, Exp, Exp2, ExpM1, HasPhysicalConstants, Ln,
+	Log2, Log10, Magnitude, Max, Min, Pow, Recip, Round, Sin, Sinh, Sqrt, Tan,
+	Tanh, UnaryMax, UnaryMin,
 };
 
 //####################
 //# - impl: Zero-Operator w/num_traits::Zero
-//####################
+//# ###################
 impl<T, const DIMS: usize> num_traits::Zero for Shaped<T, DIMS>
 where
 	T: Clone + PartialEq + num_traits::Zero + core::ops::Add,
@@ -50,7 +50,7 @@ where
 
 //####################
 //# - impl: One-Operator w/num_traits::One
-//####################
+//# ###################
 impl<T, const DIMS: usize> num_traits::One for Shaped<T, DIMS>
 where
 	T: Clone + PartialEq + num_traits::Zero + num_traits::One + core::ops::Mul,
@@ -75,8 +75,9 @@ where
 
 //####################
 //# - impl(s): Binary Operations w/Shaped (Scalar-Like)
-//####################
-/// Implement a binary-operation trait on [`Shaped`] by manually implementing all possible combinations.
+//# ###################
+/// Implement a binary-operation trait on [`Shaped`] by manually implementing
+/// all possible combinations.
 macro_rules! impl_binary_op_with_shaped {
 	($trait:path, $ttrait:path, $method:ident) => {
 		impl<T, const DIMS: usize> $trait for Shaped<T, DIMS>
@@ -89,7 +90,7 @@ macro_rules! impl_binary_op_with_shaped {
 				match (self, rhs) {
 					//####################
 					//# - Scalar | *
-					//####################
+					//# ###################
 					(Shaped::Scalar(l), Shaped::Scalar(r)) => {
 						Shaped::Scalar(l.$method(r))
 					}
@@ -111,16 +112,24 @@ macro_rules! impl_binary_op_with_shaped {
 							})
 						}))
 					}
-					(Shaped::Scalar(l), Shaped::SqRowMat(r)) => Shaped::SqRowMat(
-						r.map(|row| row.map(|r_ij| l.clone().$method(r_ij))),
-					),
-					(Shaped::Scalar(l), Shaped::SqColMat(r)) => Shaped::SqRowMat(
-						r.map(|col| col.map(|r_ij| l.clone().$method(r_ij))),
-					),
+					(Shaped::Scalar(l), Shaped::SqRowMat(r)) => {
+						Shaped::SqRowMat(
+							r.map(|row| {
+								row.map(|r_ij| l.clone().$method(r_ij))
+							}),
+						)
+					}
+					(Shaped::Scalar(l), Shaped::SqColMat(r)) => {
+						Shaped::SqRowMat(
+							r.map(|col| {
+								col.map(|r_ij| l.clone().$method(r_ij))
+							}),
+						)
+					}
 
 					//####################
 					//# - RowVec | *
-					//####################
+					//# ###################
 					(Shaped::RowVec(l), Shaped::Scalar(r)) => {
 						Shaped::RowVec(l.map(|l_i| l_i.$method(r.clone())))
 					}
@@ -131,7 +140,9 @@ macro_rules! impl_binary_op_with_shaped {
 					}
 					(Shaped::RowVec(l), Shaped::ColVec(r)) => {
 						Shaped::SqRowMat(core::array::from_fn(|i| {
-							core::array::from_fn(|j| l[j].clone().$method(r[i].clone()))
+							core::array::from_fn(|j| {
+								l[j].clone().$method(r[i].clone())
+							})
 						}))
 					}
 					(Shaped::RowVec(l), Shaped::DiagMat(r)) => {
@@ -162,13 +173,15 @@ macro_rules! impl_binary_op_with_shaped {
 					}
 					//####################
 					//# - ColVec | *
-					//####################
+					//# ###################
 					(Shaped::ColVec(l), Shaped::Scalar(r)) => {
 						Shaped::ColVec(l.map(|l_i| l_i.$method(r.clone())))
 					}
 					(Shaped::ColVec(l), Shaped::RowVec(r)) => {
 						Shaped::SqRowMat(core::array::from_fn(|i| {
-							core::array::from_fn(|j| l[i].clone().$method(r[j].clone()))
+							core::array::from_fn(|j| {
+								l[i].clone().$method(r[j].clone())
+							})
 						}))
 					}
 					(Shaped::ColVec(l), Shaped::ColVec(r)) => {
@@ -204,7 +217,7 @@ macro_rules! impl_binary_op_with_shaped {
 					}
 					//####################
 					//# - DiagMat | *
-					//####################
+					//# ###################
 					(Shaped::DiagMat(l), Shaped::Scalar(r)) => {
 						let mut l_iter = l.into_iter();
 						Shaped::SqRowMat(core::array::from_fn(|i| {
@@ -243,14 +256,19 @@ macro_rules! impl_binary_op_with_shaped {
 					}
 					(Shaped::DiagMat(l), Shaped::DiagMat(r)) => {
 						let mut r_iter = r.into_iter();
-						Shaped::DiagMat(l.map(|l_i| l_i.$method(r_iter.next().unwrap())))
+						Shaped::DiagMat(
+							l.map(|l_i| l_i.$method(r_iter.next().unwrap())),
+						)
 					}
 					(Shaped::DiagMat(l), Shaped::SqRowMat(r)) => {
 						let mut l_iter = l.into_iter();
 						Shaped::SqRowMat(core::array::from_fn(|i| {
 							core::array::from_fn(|j| {
 								if i == j {
-									l_iter.next().unwrap().$method(r[i][j].clone())
+									l_iter
+										.next()
+										.unwrap()
+										.$method(r[i][j].clone())
 								} else {
 									T::zero().$method(r[i][j].clone())
 								}
@@ -275,7 +293,7 @@ macro_rules! impl_binary_op_with_shaped {
 					}
 					//####################
 					//# - SqRowMat | *
-					//####################
+					//# ###################
 					(Shaped::SqRowMat(_l), Shaped::Scalar(_r)) => {
 						todo!()
 					}
@@ -296,7 +314,7 @@ macro_rules! impl_binary_op_with_shaped {
 					}
 					//####################
 					//# - SqColMat | *
-					//####################
+					//# ###################
 					(Shaped::SqColMat(_l), Shaped::Scalar(_r)) => {
 						todo!()
 					}
@@ -332,7 +350,7 @@ impl_binary_op_with_shaped!(Max, Max<Output = T>, max);
 
 //####################
 //# - impl(s): Binary Operations w/Shaped (Shape-Aware)
-//####################
+//# ###################
 // TODO: Implement Dot properly. this is not properly.
 impl<T, const DIMS: usize> Dot for Shaped<T, DIMS>
 where
@@ -347,7 +365,7 @@ where
 		match (self, rhs) {
 			//####################
 			//# - Scalar | *
-			//####################
+			//# ###################
 			(Shaped::Scalar(l), Shaped::Scalar(r)) => Shaped::Scalar(l * r),
 			(Shaped::Scalar(l), Shaped::RowVec(r)) => {
 				Shaped::RowVec(r.map(|r_i| l.clone() * r_i))
@@ -367,7 +385,7 @@ where
 
 			//####################
 			//# - RowVec | *
-			//####################
+			//# ###################
 			(Shaped::RowVec(l), Shaped::Scalar(r)) => {
 				Shaped::RowVec(l.map(|l_i| l_i * r.clone()))
 			}
@@ -391,7 +409,7 @@ where
 			}
 			//####################
 			//# - ColVec | *
-			//####################
+			//# ###################
 			(Shaped::ColVec(l), Shaped::Scalar(r)) => {
 				Shaped::ColVec(l.map(|l_i| l_i * r.clone()))
 			}
@@ -418,7 +436,7 @@ where
 			}
 			//####################
 			//# - DiagMat | *
-			//####################
+			//# ###################
 			(Shaped::DiagMat(l), Shaped::Scalar(r)) => {
 				Shaped::DiagMat(l.map(|l_ij| l_ij * r.clone()))
 			}
@@ -426,10 +444,14 @@ where
 				todo!()
 			}
 			(Shaped::DiagMat(l), Shaped::ColVec(r)) => {
-				Shaped::ColVec(core::array::from_fn(|i| l[i].clone() * r[i].clone()))
+				Shaped::ColVec(core::array::from_fn(|i| {
+					l[i].clone() * r[i].clone()
+				}))
 			}
 			(Shaped::DiagMat(l), Shaped::DiagMat(r)) => {
-				Shaped::DiagMat(core::array::from_fn(|i| l[i].clone() * r[i].clone()))
+				Shaped::DiagMat(core::array::from_fn(|i| {
+					l[i].clone() * r[i].clone()
+				}))
 			}
 			(Shaped::DiagMat(_l), Shaped::SqRowMat(_r)) => {
 				todo!()
@@ -439,7 +461,7 @@ where
 			}
 			//####################
 			//# - SqRowMat | *
-			//####################
+			//# ###################
 			(Shaped::SqRowMat(_l), Shaped::Scalar(_r)) => {
 				todo!()
 			}
@@ -460,7 +482,7 @@ where
 			}
 			//####################
 			//# - SqColMat | *
-			//####################
+			//# ###################
 			(Shaped::SqColMat(_l), Shaped::Scalar(_r)) => {
 				todo!()
 			}
@@ -485,9 +507,9 @@ where
 
 //####################
 //# - impl(s): Binary Operations w/Value
-//####################
-/// Implement a binary-operation trait on [`Shaped`], when the right-hand side is a scalar
-/// inner-type.
+//# ###################
+/// Implement a binary-operation trait on [`Shaped`], when the right-hand side
+/// is a scalar inner-type.
 macro_rules! impl_binary_op_with_value {
 	($trait:path, $ttrait:path, $method:ident) => {
 		impl<T, const DIMS: usize> $trait for Shaped<T, DIMS>
@@ -513,9 +535,10 @@ impl_binary_op_with_value!(Max<T>, Max<Output = T>, max);
 
 //####################
 //# - impl(s): Binary Operations w/1D Array
-//####################
-/// Implement a binary-operation trait on [`Shaped`], when the right-hand side is a an
-/// array of the same inner-type, by interpreting `RHS` as a column vector.
+//# ###################
+/// Implement a binary-operation trait on [`Shaped`], when the right-hand side
+/// is a an array of the same inner-type, by interpreting `RHS` as a column
+/// vector.
 macro_rules! impl_binary_op_with_value {
 	($trait:path, $ttrait:path, $method:ident) => {
 		impl<T, const DIMS: usize> $trait for Shaped<T, DIMS>
@@ -530,20 +553,41 @@ macro_rules! impl_binary_op_with_value {
 		}
 	};
 }
-impl_binary_op_with_value!(core::ops::Add<[T; DIMS]>, core::ops::Add<Output = T>, add);
-impl_binary_op_with_value!(core::ops::Sub<[T; DIMS]>, core::ops::Sub<Output = T>, sub);
-impl_binary_op_with_value!(core::ops::Mul<[T; DIMS]>, core::ops::Mul<Output = T>, mul);
-impl_binary_op_with_value!(core::ops::Div<[T; DIMS]>, core::ops::Div<Output = T>, div);
-impl_binary_op_with_value!(core::ops::Rem<[T; DIMS]>, core::ops::Rem<Output = T>, rem);
+impl_binary_op_with_value!(
+	core::ops::Add<[T; DIMS]>,
+	core::ops::Add<Output = T>,
+	add
+);
+impl_binary_op_with_value!(
+	core::ops::Sub<[T; DIMS]>,
+	core::ops::Sub<Output = T>,
+	sub
+);
+impl_binary_op_with_value!(
+	core::ops::Mul<[T; DIMS]>,
+	core::ops::Mul<Output = T>,
+	mul
+);
+impl_binary_op_with_value!(
+	core::ops::Div<[T; DIMS]>,
+	core::ops::Div<Output = T>,
+	div
+);
+impl_binary_op_with_value!(
+	core::ops::Rem<[T; DIMS]>,
+	core::ops::Rem<Output = T>,
+	rem
+);
 impl_binary_op_with_value!(Pow<[T; DIMS]>, Pow<Output = T>, pow);
 impl_binary_op_with_value!(Min<[T; DIMS]>, Min<Output = T>, min);
 impl_binary_op_with_value!(Max<[T; DIMS]>, Max<Output = T>, max);
 
 //####################
 //# - impl(s): Binary Operations w/2D Array
-//####################
-/// Implement a binary-operation trait on [`Shaped`], when the right-hand side is a
-/// square 2D array of the same inner type, by interpreting `RHS` as a row-major matrix.
+//# ###################
+/// Implement a binary-operation trait on [`Shaped`], when the right-hand side
+/// is a square 2D array of the same inner type, by interpreting `RHS` as a
+/// row-major matrix.
 macro_rules! impl_binary_op_with_value {
 	($trait:path, $ttrait:path, $method:ident) => {
 		impl<T, const DIMS: usize> $trait for Shaped<T, DIMS>
@@ -589,8 +633,9 @@ impl_binary_op_with_value!(Max<[[T; DIMS]; DIMS]>, Max<Output = T>, max);
 
 //####################
 //# - impl: Unary Operations (Scalar-Like)
-//####################
-/// Implement a unary-operation trait on [`Shaped`], by simply applying the trait to all elements.
+//# ###################
+/// Implement a unary-operation trait on [`Shaped`], by simply applying the
+/// trait to all elements.
 macro_rules! impl_unary_op_on_shaped {
 	($trait:path, $method:ident) => {
 		impl<T, const DIMS: usize> $trait for Shaped<T, DIMS>
@@ -605,13 +650,15 @@ macro_rules! impl_unary_op_on_shaped {
 
 			fn $method(self) -> Self::Output {
 				match self {
-					Shaped::Scalar(value) => Shaped::Scalar(value.$method().into()),
-					Shaped::RowVec(values) => {
-						Shaped::RowVec(values.map(|value| value.$method().into()))
+					Shaped::Scalar(value) => {
+						Shaped::Scalar(value.$method().into())
 					}
-					Shaped::ColVec(values) => {
-						Shaped::ColVec(values.map(|value| value.$method().into()))
-					}
+					Shaped::RowVec(values) => Shaped::RowVec(
+						values.map(|value| value.$method().into()),
+					),
+					Shaped::ColVec(values) => Shaped::ColVec(
+						values.map(|value| value.$method().into()),
+					),
 					Shaped::DiagMat(diag) => {
 						Shaped::SqRowMat(core::array::from_fn(|i| {
 							core::array::from_fn(|j| {
@@ -624,11 +671,9 @@ macro_rules! impl_unary_op_on_shaped {
 						}))
 					}
 					Shaped::SqRowMat(sq_mat) | Shaped::SqColMat(sq_mat) => {
-						Shaped::SqRowMat(
-							sq_mat.map(|values| {
-								values.map(|value| value.$method().into())
-							}),
-						)
+						Shaped::SqRowMat(sq_mat.map(|values| {
+							values.map(|value| value.$method().into())
+						}))
 					}
 				}
 			}
@@ -657,7 +702,7 @@ impl_unary_op_on_shaped!(Tanh, tanh);
 
 //####################
 //# - impl: Unary Operations (Shape-Aware)
-//####################
+//# ###################
 impl<T, const DIMS: usize> UnaryMin for Shaped<T, DIMS>
 where
 	T: PartialOrd,
@@ -674,13 +719,17 @@ where
 					.reduce(|acc, value| if value < acc { value } else { acc })
 					.unwrap(),
 			),
-			Shaped::SqRowMat(sq_mat) | Shaped::SqColMat(sq_mat) => Shaped::Scalar(
-				sq_mat
-					.into_iter()
-					.flat_map(|values| values.into_iter())
-					.reduce(|acc, value| if value < acc { value } else { acc })
-					.unwrap(),
-			),
+			Shaped::SqRowMat(sq_mat) | Shaped::SqColMat(sq_mat) => {
+				Shaped::Scalar(
+					sq_mat
+						.into_iter()
+						.flat_map(|values| values.into_iter())
+						.reduce(
+							|acc, value| if value < acc { value } else { acc },
+						)
+						.unwrap(),
+				)
+			}
 		}
 	}
 }
@@ -700,13 +749,17 @@ where
 					.reduce(|acc, value| if value > acc { value } else { acc })
 					.unwrap(),
 			),
-			Shaped::SqRowMat(sq_mat) | Shaped::SqColMat(sq_mat) => Shaped::Scalar(
-				sq_mat
-					.into_iter()
-					.flat_map(|values| values.into_iter())
-					.reduce(|acc, value| if value > acc { value } else { acc })
-					.unwrap(),
-			),
+			Shaped::SqRowMat(sq_mat) | Shaped::SqColMat(sq_mat) => {
+				Shaped::Scalar(
+					sq_mat
+						.into_iter()
+						.flat_map(|values| values.into_iter())
+						.reduce(
+							|acc, value| if value > acc { value } else { acc },
+						)
+						.unwrap(),
+				)
+			}
 		}
 	}
 }
@@ -737,7 +790,7 @@ where
 
 //####################
 //# - impl: Physical Constants
-//####################
+//# ###################
 impl<T, const DIMS: usize> HasPhysicalConstants for Shaped<T, DIMS>
 where
 	T: HasPhysicalConstants,

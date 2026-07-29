@@ -24,9 +24,10 @@ use allocator_api2::alloc::Allocator;
 
 //####################
 //# - struct: Variable "Stub"
-//####################
-/// Representation of a variable derived from an expression, which permits generating
-/// new "variable expressions" for use in more complicated expressions.
+//# ###################
+/// Representation of a variable derived from an expression, which permits
+/// generating new "variable expressions" for use in more complicated
+/// expressions.
 pub struct VarExprStub<T, A>
 where
 	A: Allocator,
@@ -34,8 +35,8 @@ where
 	/// Variable represented by this stub.
 	var: Var,
 
-	/// Original expression to insert the first time [`Self::mv`] or [`Self::cp`]
-	/// is used.
+	/// Original expression to insert the first time [`Self::mv`] or
+	/// [`Self::cp`] is used.
 	///
 	/// Non-`None` before the first usage of [`Self::mv`] or [`Self::cp`].
 	expr: Option<Expr<T, A>>,
@@ -85,14 +86,16 @@ where
 			Some(mut expr) => {
 				// Ensure enough capacity is reserved to fill `ops` with a
 				// variable-move operation (currently it ends w/variable-store).
-				let min_ops_capacity = expr.ops().len().checked_add(1).ok_or({
-					core::hint::cold_path();
-					OpError::ReqOpsCapacityExceedsUMax
-				})?;
+				let min_ops_capacity =
+					expr.ops().len().checked_add(1).ok_or({
+						core::hint::cold_path();
+						OpError::ReqOpsCapacityExceedsUMax
+					})?;
 				expr.try_ensure_ops_capacity(min_ops_capacity)
 					.map_err(OpError::OpsMallocFailed)?;
 
-				// SAFETY: This is safe because of the manual capacity reservation.
+				// SAFETY: This is safe because of the manual capacity
+				// reservation.
 				unsafe { expr.fill_ops_unchecked([self.var.load_op()]) };
 				// TODO: Use a more dedicated 'move_op', not simply 'load_op'.
 
@@ -110,14 +113,16 @@ where
 			Some(mut expr) => {
 				// Ensure enough capacity is reserved to fill `ops` with a
 				// variable-move operation (currently it ends w/variable-store).
-				let min_ops_capacity = expr.ops().len().checked_add(1).ok_or({
-					core::hint::cold_path();
-					OpError::ReqOpsCapacityExceedsUMax
-				})?;
+				let min_ops_capacity =
+					expr.ops().len().checked_add(1).ok_or({
+						core::hint::cold_path();
+						OpError::ReqOpsCapacityExceedsUMax
+					})?;
 				expr.try_ensure_ops_capacity(min_ops_capacity)
 					.map_err(OpError::OpsMallocFailed)?;
 
-				// SAFETY: This is safe because of the manual capacity reservation.
+				// SAFETY: This is safe because of the manual capacity
+				// reservation.
 				unsafe { expr.fill_ops_unchecked([self.var.load_op()]) };
 				// TODO: Use a more dedicated 'copy_op', not simply 'load_op'.
 
@@ -133,7 +138,8 @@ where
 	/// Panics when [`Self::try_mv`] would error.
 	pub fn mv(self) -> Expr<T, A> {
 		self.try_mv().expect(
-			"unable to generate copy-based variable-expression while building expression",
+			"unable to generate copy-based variable-expression while building \
+			 expression",
 		)
 	}
 
@@ -143,12 +149,14 @@ where
 	/// Panics when [`Self::try_cp`] would error.
 	pub fn cp(&mut self) -> Expr<T, A> {
 		self.try_cp().expect(
-			"unable to generate copy-based variable-expression while building expression",
+			"unable to generate copy-based variable-expression while building \
+			 expression",
 		)
 	}
 }
 
-/// Error encountered while generating a variable expression from a variable stub.
+/// Error encountered while generating a variable expression from a variable
+/// stub.
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum VarExprStubError {
 	/// Encountered while performing actions related to the variable-expr
@@ -156,18 +164,25 @@ pub enum VarExprStubError {
 	#[error(transparent)]
 	Op(#[from] OpError),
 
-	/// Encountered while trying to create a variable expression w/move instruction.
-	#[error("unable to create a variable expression for loading variable by moving")]
+	/// Encountered while trying to create a variable expression w/move
+	/// instruction.
+	#[error(
+		"unable to create a variable expression for loading variable by moving"
+	)]
 	CreateMoveVarExpr(&'static str),
 
-	/// Encountered while trying to create a variable expression w/copy instruction.
-	#[error("unable to create a variable expression for loading variable by copying")]
+	/// Encountered while trying to create a variable expression w/copy
+	/// instruction.
+	#[error(
+		"unable to create a variable expression for loading variable by \
+		 copying"
+	)]
 	CreateCopyVarExpr(&'static str),
 }
 
 //####################
 //# - impl: Variable Operations on Expr
-//####################
+//# ###################
 impl<T, A> Expr<T, A>
 where
 	T: PartialEq,
@@ -179,23 +194,26 @@ where
 	pub fn try_store(mut self) -> Result<VarExprStub<T, A>, VarStoreOpError> {
 		// Determine if the given variable already has data stored within it.
 		//
-		// NOTE: For simplicity, we've decided that all variable slots in valid expressions are
-		// "write-once". This eliminates the need to track "liveness" and other nonsense that
-		// isn't required for simple and fast, expression-evaluation.
+		// NOTE: For simplicity, we've decided that all variable slots in valid
+		// expressions are "write-once". This eliminates the need to track
+		// "liveness" and other nonsense that isn't required for simple and
+		// fast, expression-evaluation.
 		match self.next_unused_var() {
 			Some(var) => {
-				// Ensure enough capacity is reserved to fill `ops` with one operation,
-				// the variable-store operation.
-				let min_ops_capacity = self.ops().len().checked_add(1).ok_or({
-					core::hint::cold_path();
-					VarStoreOpError::ReqOpsCapacityExceedsUMax
-				})?;
+				// Ensure enough capacity is reserved to fill `ops` with one
+				// operation, the variable-store operation.
+				let min_ops_capacity =
+					self.ops().len().checked_add(1).ok_or({
+						core::hint::cold_path();
+						VarStoreOpError::ReqOpsCapacityExceedsUMax
+					})?;
 				self.try_ensure_ops_capacity(min_ops_capacity)
 					.map_err(VarStoreOpError::OpsMallocFailed)?;
 
 				// Fill `ops` with a variable-store operation.
 				//
-				// SAFETY: This is safe because of the manual capacity reservation above.
+				// SAFETY: This is safe because of the manual capacity
+				// reservation above.
 				unsafe { self.fill_ops_unchecked([var.store_op()]) }
 
 				let allocator = self.clone_allocator();
@@ -207,21 +225,22 @@ where
 			}
 			None => Err(VarStoreOpError::NoAvailableVarSlot),
 		}
-		//if !self.ops().contains(&var.store_op()) {
-		//	// Ensure enough capacity is reserved to fill `ops` with two extra ops.
-		//	let min_ops_capacity = self.ops().len().checked_add(2).ok_or({
-		//		core::hint::cold_path();
-		//		VarStoreOpError::ReqOpsCapacityExceedsUMax
-		//	})?;
-		//	self.try_ensure_ops_capacity(min_ops_capacity)
-		//		.map_err(VarStoreOpError::OpsMallocFailed)?;
+		// if !self.ops().contains(&var.store_op()) {
+		// 	// Ensure enough capacity is reserved to fill `ops` with two extra
+		// ops. 	let min_ops_capacity = self.ops().len().checked_add(2).ok_or({
+		// 		core::hint::cold_path();
+		// 		VarStoreOpError::ReqOpsCapacityExceedsUMax
+		// 	})?;
+		// 	self.try_ensure_ops_capacity(min_ops_capacity)
+		// 		.map_err(VarStoreOpError::OpsMallocFailed)?;
 
-		//	// SAFETY: This is safe because of the manual capacity reservation above.
-		//	unsafe { self.fill_ops_unchecked([var.store_op(), var.load_op()]) }
+		// 	// SAFETY: This is safe because of the manual capacity reservation
+		// above. 	unsafe { self.fill_ops_unchecked([var.store_op(),
+		// var.load_op()]) }
 
-		//	Ok(self)
+		// 	Ok(self)
 		//} else {
-		//	Err(VarStoreOpError::NoAvailableVarSlot)
+		// 	Err(VarStoreOpError::NoAvailableVarSlot)
 		//}
 	}
 
@@ -231,24 +250,30 @@ where
 	}
 }
 
-/// Error encountered while trying to compose a variable-store operation onto an expression.
+/// Error encountered while trying to compose a variable-store operation onto an
+/// expression.
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum VarStoreOpError {
-	/// Encountered when the variable-store operation would overwrite an existing variable.
+	/// Encountered when the variable-store operation would overwrite an
+	/// existing variable.
 	///
 	/// In valid expressions, each variable may only be written to exactly once.
 	#[error(
-		"unable to store expression to a variable, since all variable slots are already in use"
+		"unable to store expression to a variable, since all variable slots \
+		 are already in use"
 	)]
 	NoAvailableVarSlot,
 
-	/// Encountered when memory could not be allocated for one additional operation.
+	/// Encountered when memory could not be allocated for one additional
+	/// operation.
 	#[error("unable to allocate memory for the store-variable operation")]
 	OpsMallocFailed(#[from] allocator_api2::collections::TryReserveError),
 
-	/// Encountered when the newly required number of operations would exceed [`usize::MAX`].
+	/// Encountered when the newly required number of operations would exceed
+	/// [`usize::MAX`].
 	#[error(
-		"unable to compose var-store, since that would make the final expression's `ops.capacity() > usize::MAX`"
+		"unable to compose var-store, since that would make the final \
+		 expression's `ops.capacity() > usize::MAX`"
 	)]
 	ReqOpsCapacityExceedsUMax,
 }

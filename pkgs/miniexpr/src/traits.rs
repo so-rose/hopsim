@@ -14,14 +14,15 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-//! Traits used to precisely constrain the implementation of operations in [`crate::op::ExprOp`].
+//! Traits used to precisely constrain the implementation of operations in
+//! [`crate::op::ExprOp`].
 
 #[cfg(feature = "ordered-float")]
 use ordered_float as ofl;
 
 //####################
 //# - trait(s): Binary Operators
-//####################
+//# ###################
 /// Element-wise exponentiation of two values.
 pub trait Pow<Rhs = Self> {
 	/// Type of the result, aka. of [`Self::pow`].
@@ -92,7 +93,7 @@ where
 
 //####################
 //# - trait(s): Unary Operators
-//####################
+//# ###################
 /// Element-wise absolute value.
 pub trait Abs {
 	/// Type of the result, aka. of [`Self::abs`].
@@ -185,8 +186,8 @@ where
 pub trait UnaryMin<Rhs = Self> {
 	/// Type of the result, aka. of [`Self::unary_min`].
 	type Output;
-	/// Compute the "smallest" element of `self`, given that `self` can be interpreted
-	/// as consisting of one or more elements.
+	/// Compute the "smallest" element of `self`, given that `self` can be
+	/// interpreted as consisting of one or more elements.
 	///
 	/// By convention, scalars should always return themselves.
 	fn unary_min(self) -> Self::Output;
@@ -205,8 +206,8 @@ where
 pub trait UnaryMax<Rhs = Self> {
 	/// Type of the result, aka. of [`Self::unary_max`].
 	type Output;
-	/// Compute the "largest" element of `self`, given that `self` can be interpreted
-	/// as consisting of one or more elements.
+	/// Compute the "largest" element of `self`, given that `self` can be
+	/// interpreted as consisting of one or more elements.
 	///
 	/// By convention, scalars should always return themselves.
 	fn unary_max(self) -> Self::Output;
@@ -230,8 +231,8 @@ pub trait Magnitude<Rhs = Self> {
 	/// By convention:
 	/// - Scalar-like types should always return themselves.
 	/// - Vector-like types should compute a Euclidean norm.
-	/// - Other normed types should select one consistent scheme
-	///   for norm computations.
+	/// - Other normed types should select one consistent scheme for norm
+	///   computations.
 	fn magnitude(self) -> Self::Output;
 }
 impl<T> Magnitude for T
@@ -246,7 +247,7 @@ where
 
 //####################
 //# - trait(s): Unary Exponentiation
-//####################
+//# ###################
 /// Element-wise exponentiation by $e$.
 pub trait Exp {
 	/// Type of the result, aka. of [`Self::exp`].
@@ -351,7 +352,7 @@ where
 
 //####################
 //# - trait: Unary Trigonometry
-//####################
+//# ###################
 /// Element-wise trigonometric cosine operation.
 pub trait Cos {
 	/// Type of the result, aka. of [`Self::cos`].
@@ -456,7 +457,7 @@ where
 
 //####################
 //# - trait: Physical Constants
-//####################
+//# ###################
 /// Representations of common physical constants.
 ///
 /// # Units
@@ -503,10 +504,10 @@ impl HasPhysicalConstants for f32 {
 		// See: https://doc.rust-lang.org/reference/expressions/operator-expr.html#r-expr.as.numeric.float-narrowing
 		//
 		// NOTE: The entire reason that we're not blanket-`impl` with something
-		// is that we could not find any widely used trait representing an object
-		// that has an **infallible** lossy conversion from `f64`. The closest was
-		// `num_traits::FromPrimitive, but that requires an `.unwrap()` and is
-		// therefore not infallible.
+		// is that we could not find any widely used trait representing an
+		// object that has an **infallible** lossy conversion from `f64`. The
+		// closest was `num_traits::FromPrimitive, but that requires an
+		// `.unwrap()` and is therefore not infallible.
 		f64::vacuum_electric_permittivity() as f32
 	}
 	fn vacuum_mag_permeability() -> Self {

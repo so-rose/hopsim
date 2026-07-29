@@ -11,13 +11,10 @@ license = { workspace = true }
 keywords = []
 categories = []
 
-[lints]
-workspace = true
-
 [dependencies]
 thiserror = { workspace = true }
 
-hdf5 = { workspace = true, optional = true } ## [REQ: C Compiler]
+hdf5 = { workspace = true, optional = true }  ## [REQ: C Compiler]
 serde = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
 
@@ -44,3 +41,6 @@ vendor = ["vendor-libhdf5"]
 
 ## Vendor the `libhdf5` library (enables static linking).
 vendor-libhdf5 = ["hdf5?/static"]
+
+[lints]
+workspace = true

@@ -18,16 +18,18 @@
 
 //####################
 //# - enum: Real Operation
-//####################
+//# ###################
 /// A named operation that describes one step in an expression evaluation.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[subenum::subenum(ProgramOp, BinaryOp, UnaryOp, Constant, VarOp, VarStoreOp, VarLoadOp)]
+#[subenum::subenum(
+	ProgramOp, BinaryOp, UnaryOp, Constant, VarOp, VarStoreOp, VarLoadOp
+)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u8)]
 pub enum Op {
 	//####################
 	//# - "Program" Operations
-	//####################
+	//# ###################
 	/// Advance to the next expression constant, and push it to the stack.
 	#[subenum(ProgramOp)]
 	Constant,
@@ -49,7 +51,7 @@ pub enum Op {
 
 	//####################
 	//# - Binary Operations
-	//####################
+	//# ###################
 	/// Pop `r` and `l` from the stack, compute `l + r`, then push to the stack.
 	#[subenum(BinaryOp)]
 	Add,
@@ -68,19 +70,22 @@ pub enum Op {
 	/// Pop `r` and `l` from the stack, compute `l ^ r`, then push to the stack.
 	#[subenum(BinaryOp)]
 	Pow,
-	/// Pop `r` and `l` from the stack, compute `min(l, r)`, then push to the stack.
+	/// Pop `r` and `l` from the stack, compute `min(l, r)`, then push to the
+	/// stack.
 	#[subenum(BinaryOp)]
 	Min,
-	/// Pop `r` and `l` from the stack, compute `max(l, r)`, then push to the stack.
+	/// Pop `r` and `l` from the stack, compute `max(l, r)`, then push to the
+	/// stack.
 	#[subenum(BinaryOp)]
 	Max,
-	/// Pop `r` and `l` from the stack, compute the dot product of `l` and `r`, then push to the stack.
+	/// Pop `r` and `l` from the stack, compute the dot product of `l` and `r`,
+	/// then push to the stack.
 	#[subenum(BinaryOp)]
 	Dot,
 
 	//####################
 	//# - Unary Operations
-	//####################
+	//# ###################
 	/// Pop `x` from the stack, compute `-x`, then push the result.
 	#[subenum(UnaryOp)]
 	Neg,
@@ -93,33 +98,38 @@ pub enum Op {
 	/// Pop `x` from the stack, compute `sqrt(x)`, then push the result.
 	#[subenum(UnaryOp)]
 	Sqrt,
-	/// Pop `x` from the stack, compute the cube-root of `x`, then push the result.
+	/// Pop `x` from the stack, compute the cube-root of `x`, then push the
+	/// result.
 	#[subenum(UnaryOp)]
 	Cbrt,
-	/// Pop `x` from the stack, round `x` to the nearest integer, then push the result.
+	/// Pop `x` from the stack, round `x` to the nearest integer, then push the
+	/// result.
 	///
-	/// By convention, half-way cases should round away from `0.0`, **however**, this
-	/// is not guaranteed - exact rounding semantics may on the type of `x`.
+	/// By convention, half-way cases should round away from `0.0`, **however**,
+	/// this is not guaranteed - exact rounding semantics may on the type of
+	/// `x`.
 	#[subenum(UnaryOp)]
 	Round,
-	/// Pop `x` from the stack, find its "smallest" element, then push the result.
+	/// Pop `x` from the stack, find its "smallest" element, then push the
+	/// result.
 	#[subenum(UnaryOp)]
 	UnaryMin,
-	/// Pop `x` from the stack, find its "largest" element, then push the result.
+	/// Pop `x` from the stack, find its "largest" element, then push the
+	/// result.
 	#[subenum(UnaryOp)]
 	UnaryMax,
 	/// Pop `x` from the stack, find its "magnitude", then push the result.
 	///
-	/// When possible, this should compute the Euclidean norm of `x`, such that any
-	/// scalar value simply returns itself. In cases (eg. matrices) where `x` does
-	/// not have a Euclidean norm, any norm may be used, so long as it is done
-	/// consistently for that type.
+	/// When possible, this should compute the Euclidean norm of `x`, such that
+	/// any scalar value simply returns itself. In cases (eg. matrices) where
+	/// `x` does not have a Euclidean norm, any norm may be used, so long as it
+	/// is done consistently for that type.
 	#[subenum(UnaryOp)]
 	Magnitude,
 
 	//####################
 	//# - Unary Exponentiation
-	//####################
+	//# ###################
 	/// Pop `x` from the stack, compute `e^x`, then push the result.
 	#[subenum(UnaryOp)]
 	Exp,
@@ -141,7 +151,7 @@ pub enum Op {
 
 	//####################
 	//# - Unary Trigonometry
-	//####################
+	//# ###################
 	/// Pop `x` from the stack, compute `cos(x)`, then push the result.
 	#[subenum(UnaryOp)]
 	Cos,
@@ -163,7 +173,7 @@ pub enum Op {
 
 	//####################
 	//# - Constants
-	//####################
+	//# ###################
 	/// Push the absolute permittivity of free space, in SI units, to the stack.
 	#[subenum(Constant)]
 	Eps0,
@@ -187,7 +197,7 @@ impl Op {
 
 //####################
 //# - struct: (New) Argument
-//####################
+//# ###################
 /// Represents a yet-undefined argument in an expression.
 ///
 /// Should be used primarily in mathematical operations with [`crate::Expr`].
@@ -197,7 +207,7 @@ pub struct Arg;
 
 //####################
 //# - struct: Variable Slot
-//####################
+//# ###################
 /// Represents a variable _already stored_ in a predefined slot.
 ///
 /// Should be used primarily in mathematical operations with [`crate::Expr`].
@@ -238,7 +248,8 @@ impl Var {
 		}
 	}
 
-	/// The [`Op`] operation used to load this variable from its slot and onto the stack.
+	/// The [`Op`] operation used to load this variable from its slot and onto
+	/// the stack.
 	#[inline]
 	pub fn load_op(&self) -> Op {
 		match self {
@@ -247,7 +258,8 @@ impl Var {
 		}
 	}
 
-	/// The [`Op`] operation used to store the latest stack value into this variable's slot.
+	/// The [`Op`] operation used to store the latest stack value into this
+	/// variable's slot.
 	#[inline]
 	pub fn store_op(&self) -> Op {
 		match self {

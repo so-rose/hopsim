@@ -11,9 +11,6 @@ license = { workspace = true }
 keywords = []
 categories = []
 
-[lints]
-workspace = true
-
 [dependencies]
 thiserror = { workspace = true }
 
@@ -32,3 +29,6 @@ std = [
 serde = ["dep:serde"]
 ## Enable `tracing`-based logs from inside this crate.
 tracing = ["alloc", "dep:tracing"]
+
+[lints]
+workspace = true

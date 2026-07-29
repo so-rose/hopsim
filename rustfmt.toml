@@ -1,2 +1,59 @@
+# Allow the use of "unstable" features, which require invoking `rustfmt` with a
+# nightly compiler ex. `cargo +nightly fmt`.
+unstable_features = true
+# Use the style conventions of Rust 2024 Edition
+edition = "2024"
+
+####################
+# - Line Width
+####################
+# Enforce the use of real tabs, not spaces.
 hard_tabs = true
-max_width = 89
+# Presume that each tab represents four spaces, for formatting purposes.
+tab_spaces = 4
+# Enforce this as the maximum width of each line.
+max_width = 80
+
+# [UNSTABLE #3347] Enforce that comments not exceed `max_width` w/breaking,
+# unless it's a Markdown header or a URL.
+wrap_comments = true
+
+# [UNSTABLE #3348] Format code found in documentation code-blocks.
+format_code_in_doc_comments = true
+# [UNSTABLE #5359] Don't allow documentation code-blocks longer than `max_width`.
+doc_comment_code_block_width = 80
+
+# [UNSTABLE #3392] Error if comments/string literals exceed `max_width`.
+error_on_unformatted = true
+
+####################
+# - Preferences
+####################
+# Always use struct field initialization if possible.
+use_field_init_shorthand = true
+
+# [UNSTABLE #3353] Cut string literals to not overflow lines.
+format_strings = true
+
+# [UNSTABLE #3358] Let single-expression functions occupy only one line.
+fn_single_line = false
+
+# [UNSTABLE #6471] Remove trailing zeroes from float literals (`1.0` -> `1.`).
+float_literal_trailing_zero = "Never"
+
+# [UNSTABLE #4991] Put imports from same crate into the same `use` statement.
+imports_granularity = "Crate"
+
+# [UNSTABLE #3350] Convert /*-comments into //-comments whenever possible.
+normalize_comments = true
+
+# [UNSTABLE #3370] Let block-/array-like things "overflow" nicely when used as
+# the last argument in an expression list.
+overflow_delimited_expr = true
+
+# [UNSTABLE #5083] Group all imports into a single group, which fits better with
+# our approach of "prefer fully qualified types" than multiple groups.
+group_imports = "One"
+
+# [UNSTABLE #3354] Also format the matchers in `macro_rules!` expressions.
+format_macro_matchers = true
