@@ -47,7 +47,8 @@ where
 //####################
 impl<T> Expr<T, allocator_api2::alloc::Global>
 where
-	T: Clone
+	T: core::fmt::Debug
+		+ Clone
 		+ Default
 		+ core::ops::Add<Output = T>
 		+ core::ops::Sub<Output = T>
@@ -82,19 +83,26 @@ where
 		+ HasPhysicalConstants,
 {
 	/// Equivalent to [`Self::eval_in`] w/default stack allocator ([`allocator_api2::alloc::Global`]).
-	pub fn eval<const N: usize>(
+	pub fn eval<const N: usize>(&self, args: [T; N]) -> T {
+		// TODO: See the note on `args` type in eval_with_stack.
+
+		self.try_eval(args).unwrap()
+	}
+	/// Equivalent to [`Self::eval_in`] w/default stack allocator ([`allocator_api2::alloc::Global`]).
+	pub fn try_eval<const N: usize>(
 		&self,
 		args: [T; N],
 	) -> Result<T, EvalWithStackError<T, N>> {
 		// TODO: See the note on `args` type in eval_with_stack.
 
-		self.eval_in(allocator_api2::alloc::Global, args)
+		self.try_eval_in(allocator_api2::alloc::Global, args)
 	}
 }
 
 impl<T, A> Expr<T, A>
 where
-	T: Clone
+	T: core::fmt::Debug
+		+ Clone
 		+ Default
 		+ core::ops::Add<Output = T>
 		+ core::ops::Sub<Output = T>
@@ -130,7 +138,7 @@ where
 	A: Allocator,
 {
 	/// Equivalent to [`Self::eval_with_stack`], using a newly allocated stack.
-	pub fn eval_in<const N: usize, SA>(
+	pub fn try_eval_in<const N: usize, SA>(
 		&self,
 		stack_allocator: SA,
 		args: [T; N],
@@ -144,7 +152,7 @@ where
 		//
 		// NOTE: eval_with_stack will take care of allocating sufficient stack space
 		let mut stack = Vec::new_in(stack_allocator);
-		self.eval_with_stack(args, &mut stack)
+		self.try_eval_with_stack(args, &mut stack)
 	}
 
 	/// Safe variant of [`Self::eval_with_stack_unchecked`].
@@ -157,7 +165,7 @@ where
 	/// required.
 	///
 	/// For more details on preparing `stack`, see [`Self::eval_with_stack_unchecked`].
-	pub fn eval_with_stack<const N: usize, SA>(
+	pub fn try_eval_with_stack<const N: usize, SA>(
 		&self,
 		args: [T; N],
 		stack: &mut Vec<T, SA>,
@@ -501,7 +509,7 @@ where
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum EvalWithStackError<T, const N: usize>
 where
-	T: Clone,
+	T: core::fmt::Debug + Clone,
 {
 	/// The required stack capacity exceeds [`usize::MAX`].
 	#[error(

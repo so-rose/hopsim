@@ -67,6 +67,7 @@ use strum::IntoEnumIterator;
 /// - `total_bytes_consts = StackSize * sizeof(RealOp) = StackSize`
 /// - `total_bytes_ops = StackSize * sizeof(T)`
 /// - `total_bytes = total_bytes_ops + total_bytes_consts = StackSize + StackSize * sizeof(T)`
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Expr<T, A: Allocator = allocator_api2::alloc::Global> {
 	/// Operations to evaluate the expression with.
 	ops: Vec<Op, A>,
@@ -76,31 +77,38 @@ pub struct Expr<T, A: Allocator = allocator_api2::alloc::Global> {
 }
 
 //####################
-//# - impl[Debug | Clone]
+//# - impl: Default (w/fallible variant)
 //####################
-impl<T, A> core::fmt::Debug for Expr<T, A>
+impl<T, A> Expr<T, A>
 where
-	T: core::fmt::Debug,
-	A: Allocator,
-{
-	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-		f.debug_struct("Expr")
-			.field("ops", &self.ops)
-			.field("values", &self.values)
-			.finish()
-	}
-}
-
-impl<T, A> Clone for Expr<T, A>
-where
-	T: Clone,
+	T: Default,
 	A: Allocator + Clone,
 {
-	fn clone(&self) -> Self {
-		Self {
-			ops: self.ops.clone(),
-			values: self.values.clone(),
-		}
+	/// Attempt to create an expression with a default value, using a
+	/// specific allocator.
+	pub fn try_default_in(allocator: A) -> Result<Self, &'static str> {
+		Self::try_value_in(allocator, T::default())
+	}
+
+	/// Alias for [`Self::try_default_in`] w/panic instead of [`Result`].
+	///
+	/// # Panics
+	/// Panics if [`Self::try_default_in`] would error.
+	pub fn default_in(allocator: A) -> Self {
+		Self::try_default_in(allocator).unwrap()
+	}
+}
+impl<T, A> Default for Expr<T, A>
+where
+	T: Default,
+	A: Allocator + Clone + Default,
+{
+	/// A single-value expression with `T`'s default value.
+	///
+	/// # Panics
+	/// Panics if memory cannot be allocated for the single-value expression.
+	fn default() -> Self {
+		Self::default_in(A::default())
 	}
 }
 
@@ -519,77 +527,5 @@ where
 		values: impl IntoIterator<Item = T>,
 	) -> Self {
 		unsafe { Self::try_from_iters(ops, values) }.unwrap()
-	}
-}
-
-//####################
-//# - impl[PartialEq | Eq | Hash]
-//####################
-impl<T, A> PartialEq for Expr<T, A>
-where
-	T: PartialEq,
-	A: Allocator,
-{
-	/// Expressions are equal when all operations and values match exactly.
-	///
-	/// This behavior is rather stringent: For instance, the expressions
-	/// `2.0+2.0` and `4.0` will **not** be equal.
-	fn eq(&self, other: &Self) -> bool {
-		self.ops == other.ops && self.values == other.values
-	}
-}
-
-impl<T, A> Eq for Expr<T, A>
-where
-	T: PartialEq + Eq,
-	A: Allocator,
-{
-}
-
-impl<T, A> core::hash::Hash for Expr<T, A>
-where
-	T: core::hash::Hash,
-	A: Allocator,
-{
-	fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
-		self.ops.hash(state);
-		self.values.hash(state);
-	}
-}
-
-//####################
-//# - impl: Default (w/fallible variant)
-//####################
-impl<T, A> Expr<T, A>
-where
-	T: Default,
-	A: Allocator + Clone,
-{
-	/// Attempt to create an expression with a default value, using a
-	/// specific allocator.
-	pub fn try_default_in(allocator: A) -> Result<Self, &'static str> {
-		Self::try_value_in(allocator, T::default())
-	}
-
-	/// Alias for [`Self::try_default_in`] w/panic instead of [`Result`].
-	///
-	/// # Panics
-	/// Panics if [`Self::try_default_in`] would error.
-	pub fn default_in(allocator: A) -> Self {
-		Self::try_default_in(allocator).unwrap()
-	}
-}
-
-impl<T, A> Default for Expr<T, A>
-where
-	T: Default,
-	A: Allocator + Clone + Default,
-{
-	/// A single-value expression with `T`'s default value.
-	///
-	/// # Panics
-	/// Panics if memory cannot be allocated for the single-value expression.
-	fn default() -> Self {
-		Self::default_in(A::default())
 	}
 }
