@@ -24,6 +24,7 @@ extern crate std;
 
 pub mod expr;
 mod op;
+pub mod shaped;
 mod traits;
 
 pub use expr::{
@@ -33,12 +34,21 @@ pub use expr::{
 pub use op::{
 	Arg, BinaryOp, Constant, Op, ProgramOp, UnaryOp, Var, VarLoadOp, VarOp, VarStoreOp,
 };
+pub use shaped::{Shaped, Shaped2, Shaped3, Shaped4};
 pub use traits::{
 	Abs, Cbrt, Cos, Cosh, Dot, Exp, Exp2, ExpM1, HasPhysicalConstants, Ln, Log2, Log10,
 	Magnitude, Max, Min, Pow, Recip, Round, Sin, Sinh, Sqrt, Tan, Tanh, UnaryMax,
 	UnaryMin,
 };
 
+/// Convenience type for "expression of shaped of T".
+pub type ShapedExpr<T, const DIMS: usize> = Expr<Shaped<T, DIMS>>;
+/// Alias for [`ShapedExpr`] w/`DIMS=2`.
+pub type ShapedExpr2<T> = Expr<Shaped2<T>>;
+/// Alias for [`ShapedExpr`] w/`DIMS=3`.
+pub type ShapedExpr3<T> = Expr<Shaped3<T>>;
+/// Alias for [`ShapedExpr`] w/`DIMS=4`.
+pub type ShapedExpr4<T> = Expr<Shaped4<T>>;
 /// Traits needed to make working with miniexpr expressions nicer.
 pub mod prelude {
 	pub use super::{

@@ -16,17 +16,35 @@
 
 //! Test expression evaluation.
 
-use miniexpr::{Expr, prelude::*};
+use miniexpr::{Expr, Shaped, ShapedExpr, prelude::*};
 
-fn mk_box_expr(box_center: f32, box_width: f32) -> Expr<f32> {
-	let mut q = ((Expr::arg() - box_center).abs() - box_width / 2.0).store();
+fn mk_1d_box_expr(box_center: f64, box_width: f64) -> Expr<f64> {
+	let arg: Expr<f64> = Expr::arg();
+	let mut q = ((arg - box_center).abs() - box_width / 2.0).store();
+
+	q.cp().max(0.0).magnitude() + q.mv().unary_max().min(0.0)
+}
+
+fn mk_box_expr<const DIMS: usize>(
+	box_center: Shaped<f64, DIMS>,
+	box_width: Shaped<f64, DIMS>,
+) -> ShapedExpr<f64, DIMS> {
+	let arg: ShapedExpr<f64, DIMS> = Expr::arg();
+	let mut q = ((arg - box_center).abs() - box_width / 2.0).store();
 
 	q.cp().max(0.0).magnitude() + q.mv().unary_max().min(0.0)
 }
 
 #[test]
-fn test_box_expr_eval() {
-	let expr = mk_box_expr(0.0, 2.0);
+fn test_1d_box_expr_eval() {
+	let expr = mk_1d_box_expr(0.0, 2.0);
 
-	println!("{:?}", expr.eval([1.0]))
+	println!("1D Box: {:?}", expr.try_eval([1.0]))
+}
+
+#[test]
+fn test_box_expr_eval() {
+	let expr = mk_box_expr([0.0, 0.0, 0.0].into(), Shaped::Scalar(2.0));
+
+	println!("3D Box: {:?}", expr.try_eval([[3.0, 0.0, 0.0].into()]))
 }
