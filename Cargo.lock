@@ -325,6 +325,8 @@ dependencies = [
  "miniexpr",
  "num-traits",
  "serde",
+ "strum",
+ "subenum",
  "thiserror",
  "tracing",
 ]

@@ -14,4 +14,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-//! Types for representing electromagnetic simulation problems.
+//! Foundation for defining electromagnetic simulation models, and their
+//! solutions.
+
+#![no_std]
+#[cfg(feature = "alloc")]
+extern crate alloc;
+#[cfg(feature = "std")]
+extern crate std;
+
+mod field;
+mod math;
+
+pub use field::{EBField, EHField, EX, EY, EZ, Field, HX, HY, HZ, PMField};
+pub use math::{CrtAx3, Sign, SphAx};
