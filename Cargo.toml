@@ -88,6 +88,7 @@ minigrid = { path = "pkgs/minigrid", default-features = false }
 # TODO: Correct labels for each of ^.
 
 # External Dependencies
+approx = { version = "0.5.1", default-features = false } # !std[std], !alloc
 #async-channel = { version = "2.5.0", default-features = false } # !std[std], alloc
 #async-lock = { version = "3.4.2", default-features = false } # !std[std], alloc
 #async-trait = "0.1.89" # !std, !alloc
